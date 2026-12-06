@@ -164,6 +164,9 @@ export function Sidebar() {
           </>
         )}
       </div>
+      <button className="site-open-btn" title="The page your students see: published notes, worksheets, videos, games" onClick={() => useUI.setState({ siteOpen: true })}>
+        🌐 Class site
+      </button>
       <Account />
     </aside>
   );

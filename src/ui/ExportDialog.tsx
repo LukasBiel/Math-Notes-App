@@ -5,6 +5,7 @@ import { autoPages, buildPdf, pdfFileName, type PageRect } from '../pdf/exportPd
 import { drawInk, frameLabel, GRID, isFrame, isImage, isInk, sortFrames } from '../engine/render';
 import { bboxOverlap, elBBox } from '../engine/geometry';
 import type { El } from '../engine/types';
+import { publishNote, siteUrl } from '../data/site';
 import { useUI } from './store';
 
 export function ExportDialog() {
@@ -19,6 +20,13 @@ function ExportForm() {
   const grid = useUI((s) => s.pdfGrid);
   const noteId = useUI((s) => s.currentNoteId);
   const note = useLiveQuery(() => (noteId ? db.notes.get(noteId) : undefined), [noteId]);
+  const user = useUI((s) => s.user);
+  const sitePublish = useUI((s) => s.sitePublish);
+  const cls = useLiveQuery(() => (note?.classId ? db.classes.get(note.classId) : undefined), [note?.classId]);
+  const canPublish = !!user && !!cls;
+  const publish = canPublish && !!sitePublish[cls!.id];
+  const [section, setSection] = useState<string | null>(null);
+  const sectionName = section ?? (note?.topic.trim() || 'Notes');
   const [els] = useState<El[]>(() => api?.getElements() ?? []);
   const frames = sortFrames(els.filter(isFrame));
   const [selected, setSelected] = useState(() => new Set(frames.map((f) => f.id)));
@@ -65,7 +73,15 @@ function ExportForm() {
   const run = () => {
     if (!pages.length || !imgs) return;
     try {
-      buildPdf(els, pages, { grid, images: imgs.urls }).save(fileName);
+      const pdf = buildPdf(els, pages, { grid, images: imgs.urls });
+      pdf.save(fileName);
+      if (publish && note && cls) {
+        const toast = (text: string) => useUI.setState({ toast: { id: Date.now(), text } });
+        toast(`Publishing to ${cls.name}…`);
+        publishNote(pdf.output('blob'), { noteId: note.id, classId: cls.id, title: note.title, section: sectionName, fileName })
+          .then((r) => toast(`Published on the ${cls.name} page · ${r.sectionName}`))
+          .catch((e: Error) => toast('Not published: ' + e.message));
+      }
       close();
     } catch (e) {
       setError((e as Error).message);
@@ -124,12 +140,35 @@ function ExportForm() {
           <input type="checkbox" checked={grid} onChange={(e) => useUI.setState({ pdfGrid: e.target.checked })} />
           Grid background
         </label>
+        {cls && (
+          <div className={'publish-row' + (publish ? ' on' : '')}>
+            <label className="check" title={user ? '' : 'Sign in to publish (bottom of the sidebar)'}>
+              <input
+                type="checkbox"
+                disabled={!canPublish}
+                checked={publish}
+                onChange={(e) => useUI.setState({ sitePublish: { ...sitePublish, [cls.id]: e.target.checked } })}
+              />
+              Publish to the <b>{cls.name}</b> class site
+            </label>
+            {publish && (
+              <>
+                <span className="muted-s">section</span>
+                <input className="publish-section" list="topic-suggestions" value={sectionName} onChange={(e) => setSection(e.target.value)} />
+                <a className="link-btn" href={siteUrl()} target="_blank" rel="noopener">
+                  view ↗
+                </a>
+              </>
+            )}
+            {!user && <span className="muted-s">– sign in first</span>}
+          </div>
+        )}
         {error && <p className="error">{error}</p>}
 
         <div className="dialog-footer">
           <span className="preview">{fileName}</span>
           <button ref={btn} className="primary" disabled={!pages.length || !imgs} onClick={run}>
-            Export {pages.length > 0 && `${pages.length} page${pages.length > 1 ? 's' : ''}`} <kbd>Enter</kbd>
+            {publish ? 'Export & publish' : 'Export'} {pages.length > 0 && `${pages.length} page${pages.length > 1 ? 's' : ''}`} <kbd>Enter</kbd>
           </button>
         </div>
       </div>

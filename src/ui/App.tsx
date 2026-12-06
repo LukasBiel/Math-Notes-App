@@ -11,6 +11,7 @@ import { PdfImportDialog } from './PdfImportDialog';
 import { InlineEdit } from './InlineEdit';
 import { SelectionBar } from './SelectionBar';
 import { ContextMenu, Hints, Toast, TopicDatalist } from './Overlays';
+import { SitePanel } from './SitePanel';
 import { useUI } from './store';
 
 let booting: Promise<void> | null = null;
@@ -20,6 +21,12 @@ export function App() {
   const noteId = useUI((s) => s.currentNoteId);
   const sidebarOpen = useUI((s) => s.sidebarOpen);
   const reload = useUI((s) => s.boardReload);
+  const siteOpen = useUI((s) => s.siteOpen);
+
+  // otwarcie notatki z panelu bocznego wraca do tablicy
+  useEffect(() => {
+    useUI.setState({ siteOpen: false });
+  }, [noteId]);
 
   useEffect(() => {
     (booting ??= bootstrap().then(() => {
@@ -31,7 +38,8 @@ export function App() {
     <div className="app">
       {sidebarOpen && <Sidebar />}
       <main className="main">
-        {ready && noteId && <BoardView key={noteId + ':' + reload} noteId={noteId} />}
+        {siteOpen && <SitePanel />}
+        {ready && noteId && !siteOpen && <BoardView key={noteId + ':' + reload} noteId={noteId} />}
         <div className="topbar">
           <NoteHeader />
           <Toolbar />

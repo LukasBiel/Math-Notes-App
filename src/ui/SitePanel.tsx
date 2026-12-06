@@ -1,0 +1,514 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../data/db';
+import { relDate, sortClasses } from '../data/notes';
+import {
+  addLink, addSection, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, siteUrl, updateItem, updateSection, uploadFile,
+  type SiteData, type SiteItem, type SiteKind,
+} from '../data/site';
+import { InlineEdit } from './InlineEdit';
+import { useUI } from './store';
+
+const KIND_LABEL: Record<SiteKind, string> = { note: 'Notes', file: 'Worksheet', video: 'Video', game: 'Game', link: 'Link' };
+const KIND_ICON: Record<SiteKind, string> = { note: '📘', file: '📄', video: '🎬', game: '🎮', link: '🔗' };
+const OTHER = '__other';
+
+const toast = (text: string) => useUI.setState({ toast: { id: Date.now(), text } });
+const close = () => useUI.setState({ siteOpen: false });
+
+/** Panel strony klasy: co widzą uczniowie, dodawanie linków i plików, działy, kolejność. */
+export function SitePanel() {
+  const user = useUI((s) => s.user);
+  const lastClassId = useUI((s) => s.lastClassId);
+  const classes = sortClasses(useLiveQuery(() => db.classes.toArray(), []) ?? []);
+  const [classId, setClassId] = useState<string | null>(lastClassId);
+  const [data, setData] = useState<SiteData | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(0);
+  const [sectionId, setSectionId] = useState<string>(OTHER);
+  const [dragOver, setDragOver] = useState(false);
+
+  const cls = classes.find((c) => c.id === classId) ?? classes[0];
+  const cid = cls?.id ?? null;
+
+  const refresh = useCallback(async () => {
+    try {
+      setData(await loadSite());
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) void refresh();
+  }, [user, refresh]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input, select')) close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const sections = (data?.sections ?? []).filter((s) => s.classId === cid).sort((a, b) => a.position - b.position);
+  const items = (data?.items ?? []).filter((i) => i.classId === cid).sort((a, b) => b.position - a.position);
+  const slug = data?.classes.find((c) => c.id === cid)?.slug ?? null;
+  const target = sections.some((s) => s.id === sectionId) ? sectionId : OTHER;
+  const targetId = target === OTHER ? null : target;
+
+  /** Akcja z odświeżeniem i komunikatem o błędzie. */
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy((b) => b + 1);
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy((b) => b - 1);
+    }
+  };
+
+  const addUrl = (url: string, kind: SiteKind | 'auto') =>
+    run(async () => {
+      if (!cid) return;
+      const u = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      const info = await linkInfo(u);
+      const k: SiteKind = kind !== 'auto' ? kind : isVideoUrl(u) ? 'video' : info.kind;
+      await addLink({ classId: cid, sectionId: targetId, kind: k, title: info.title || u.replace(/^https?:\/\/(www\.)?/, ''), url: u });
+    });
+
+  const addFiles = (files: File[]) =>
+    run(async () => {
+      if (!cid) return;
+      for (const f of files) await uploadFile(f, cid, targetId);
+      toast(`Added ${files.length} file${files.length > 1 ? 's' : ''}`);
+    });
+
+  // Ctrl+V gdziekolwiek w panelu: link albo pliki
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, textarea')) return;
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (files.length) {
+        e.preventDefault();
+        void addFiles(files);
+        return;
+      }
+      const t = e.clipboardData?.getData('text/plain').trim() ?? '';
+      if (/^https?:\/\/\S+$/i.test(t)) {
+        e.preventDefault();
+        void addUrl(t, 'auto');
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
+
+  // ---------- przeciąganie: kolejność i przenoszenie między działami ----------
+  const dragId = useRef<string | null>(null);
+
+  /** Upuszczenie nad `before` (albo na koniec działu) – pozycja między sąsiadami. */
+  const dropItem = (sec: string | null, before: SiteItem | null) => {
+    const id = dragId.current;
+    dragId.current = null;
+    if (!id || id === before?.id) return;
+    const list = items.filter((i) => (i.sectionId ?? null) === sec && i.id !== id);
+    let pos: number;
+    if (before) {
+      const idx = list.findIndex((i) => i.id === before.id);
+      const above = list[idx - 1];
+      pos = above ? (above.position + before.position) / 2 : before.position + 1;
+    } else {
+      pos = list.length ? list[list.length - 1].position - 1 : (items.find((i) => i.id === id)?.position ?? 0);
+    }
+    void run(() => updateItem(id, { sectionId: sec, position: pos }));
+  };
+
+  if (!user) {
+    return (
+      <div className="site-panel">
+        <PanelHeader slug={null} busy={false} />
+        <div className="site-body">
+          <p className="muted">
+            The class site lives on the server, so you need to be signed in. Use <b>Sign in</b> at the bottom of the sidebar.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const groups: { id: string | null; name: string; items: SiteItem[] }[] = [
+    ...sections.map((s) => ({ id: s.id as string | null, name: s.name, items: items.filter((i) => i.sectionId === s.id) })),
+    { id: null, name: 'Other', items: items.filter((i) => !i.sectionId || !sections.some((s) => s.id === i.sectionId)) },
+  ];
+
+  return (
+    <div
+      className={'site-panel' + (dragOver ? ' drag-files' : '')}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragOver(false);
+      }}
+      onDrop={(e) => {
+        setDragOver(false);
+        const files = [...e.dataTransfer.files];
+        if (files.length) {
+          e.preventDefault();
+          void addFiles(files);
+        }
+      }}
+    >
+      <PanelHeader slug={slug} busy={busy > 0} />
+
+      {classes.length === 0 ? (
+        <div className="site-body">
+          <p className="muted">Add a class in the sidebar first – each class gets its own page.</p>
+        </div>
+      ) : (
+        <>
+          <div className="site-classes">
+            {classes.map((c) => (
+              <button
+                key={c.id}
+                className={'site-class' + (c.id === cid ? ' on' : '')}
+                style={{ '--c': c.color } as React.CSSProperties}
+                onClick={() => {
+                  setClassId(c.id);
+                  setSectionId(OTHER);
+                }}
+              >
+                {c.name}
+                <span>{(data?.items ?? []).filter((i) => i.classId === c.id).length || ''}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="site-body">
+            {error && <p className="error">{error}</p>}
+            <AddBar
+              sections={sections}
+              target={target}
+              onTarget={setSectionId}
+              onNewSection={(name) => cid && run(async () => setSectionId((await addSection(cid, name)).id))}
+              onUrl={addUrl}
+              onFiles={addFiles}
+            />
+
+            {groups.map((g) =>
+              g.id === null && !g.items.length ? null : (
+                <section
+                  key={g.id ?? OTHER}
+                  className="site-sec"
+                  onDragOver={(e) => dragId.current && e.preventDefault()}
+                  onDrop={(e) => {
+                    if (!dragId.current) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropItem(g.id, null);
+                  }}
+                >
+                  <SectionHeader
+                    name={g.name}
+                    count={g.items.length}
+                    editable={g.id !== null}
+                    onRename={(name) => g.id && run(() => updateSection(g.id!, { name }))}
+                    onMove={(dir) => {
+                      const i = sections.findIndex((s) => s.id === g.id);
+                      const j = i + dir;
+                      if (i < 0 || j < 0 || j >= sections.length) return;
+                      const a = sections[i], b = sections[j];
+                      void run(async () => {
+                        await updateSection(a.id, { position: b.position });
+                        await updateSection(b.id, { position: a.position });
+                      });
+                    }}
+                    onDelete={() => {
+                      if (!g.id) return;
+                      if (g.items.length && !confirm(`Delete section “${g.name}”? Its ${g.items.length} item(s) move to Other.`)) return;
+                      void run(() => deleteSection(g.id!));
+                    }}
+                  />
+                  {g.items.length === 0 && <div className="site-empty">Empty – drag items here, or pick this section above and add.</div>}
+                  {g.items.map((it) => (
+                    <ItemRow
+                      key={it.id}
+                      item={it}
+                      sections={sections}
+                      onDragStart={() => (dragId.current = it.id)}
+                      onDropBefore={() => dropItem(g.id, it)}
+                      onChange={(patch) => run(() => updateItem(it.id, patch))}
+                      onDelete={() => {
+                        if (!confirm(`Remove “${it.title}” from the class site?`)) return;
+                        void run(() => deleteItem(it.id));
+                      }}
+                    />
+                  ))}
+                </section>
+              ),
+            )}
+            {items.length === 0 && data && (
+              <p className="muted site-hint">
+                Nothing on the {cls?.name} page yet. Paste a link, drop a worksheet here, or export a note with <b>Publish to class site</b> ticked.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      {dragOver && <div className="site-drop">Drop files to add them to {cls?.name}</div>}
+    </div>
+  );
+}
+
+function PanelHeader({ slug, busy }: { slug: string | null; busy: boolean }) {
+  const url = siteUrl(slug);
+  return (
+    <div className="site-head">
+      <button className="icon-btn" title="Back to notes (Esc)" onClick={close}>
+        ←
+      </button>
+      <h2>Class site</h2>
+      {busy && <span className="site-busy">Saving…</span>}
+      <span className="spacer" />
+      <a className="site-link" href={url} target="_blank" rel="noopener">
+        {url.replace(/^https?:\/\//, '')} ↗
+      </a>
+      <button
+        className="link-btn"
+        onClick={() => {
+          void navigator.clipboard.writeText(url);
+          toast('Link copied – paste it for your students');
+        }}
+      >
+        Copy link
+      </button>
+    </div>
+  );
+}
+
+function AddBar(p: {
+  sections: { id: string; name: string }[];
+  target: string;
+  onTarget: (id: string) => void;
+  onNewSection: (name: string) => void;
+  onUrl: (url: string, kind: SiteKind | 'auto') => Promise<void>;
+  onFiles: (files: File[]) => void;
+}) {
+  const [url, setUrl] = useState('');
+  const [kind, setKind] = useState<SiteKind | 'auto'>('auto');
+  const [newSec, setNewSec] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const submit = () => {
+    const u = url.trim();
+    if (!u) return;
+    setUrl('');
+    void p.onUrl(u, kind);
+  };
+  return (
+    <div className="site-add">
+      <div className="site-add-row">
+        <input
+          className="site-url"
+          placeholder="Paste a link – YouTube, a game, any website – and press Enter"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && submit()}
+        />
+        <select value={kind} onChange={(e) => setKind(e.target.value as SiteKind | 'auto')} title="What is it?">
+          <option value="auto">Auto</option>
+          <option value="video">🎬 Video</option>
+          <option value="game">🎮 Game</option>
+          <option value="link">🔗 Link</option>
+        </select>
+        <button className="primary" disabled={!url.trim()} onClick={submit}>
+          Add
+        </button>
+      </div>
+      <div className="site-add-row">
+        <span className="muted-s">to section</span>
+        {newSec ? (
+          <InlineEdit
+            className="site-sec-edit"
+            value=""
+            placeholder="New section name, e.g. Fractions"
+            onDone={(v) => {
+              setNewSec(false);
+              if (v?.trim()) p.onNewSection(v.trim());
+            }}
+          />
+        ) : (
+          <select
+            value={p.target}
+            onChange={(e) => (e.target.value === '__new' ? setNewSec(true) : p.onTarget(e.target.value))}
+          >
+            {p.sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+            <option value={OTHER}>Other</option>
+            <option value="__new">＋ New section…</option>
+          </select>
+        )}
+        <span className="spacer" />
+        <button className="link-btn" onClick={() => fileRef.current?.click()}>
+          📄 Upload files…
+        </button>
+        <span className="muted-s">or drop them anywhere here</span>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            const fs = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (fs.length) p.onFiles(fs);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function SectionHeader(p: {
+  name: string;
+  count: number;
+  editable: boolean;
+  onRename: (name: string) => void;
+  onMove: (dir: -1 | 1) => void;
+  onDelete: () => void;
+}) {
+  const [edit, setEdit] = useState(false);
+  return (
+    <div className="site-sec-head">
+      {edit ? (
+        <InlineEdit
+          className="site-sec-edit"
+          value={p.name}
+          onDone={(v) => {
+            setEdit(false);
+            if (v?.trim() && v.trim() !== p.name) p.onRename(v.trim());
+          }}
+        />
+      ) : (
+        <h3 onClick={() => p.editable && setEdit(true)} title={p.editable ? 'Click to rename' : undefined}>
+          {p.name} <span>{p.count}</span>
+        </h3>
+      )}
+      {p.editable && (
+        <span className="site-sec-actions">
+          <button className="icon-btn" title="Move section up" onClick={() => p.onMove(-1)}>↑</button>
+          <button className="icon-btn" title="Move section down" onClick={() => p.onMove(1)}>↓</button>
+          <button className="icon-btn" title="Delete section (items stay, they move to Other)" onClick={p.onDelete}>×</button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ItemRow(p: {
+  item: SiteItem;
+  sections: { id: string; name: string }[];
+  onDragStart: () => void;
+  onDropBefore: () => void;
+  onChange: (patch: Partial<SiteItem>) => void;
+  onDelete: () => void;
+}) {
+  const it = p.item;
+  const [edit, setEdit] = useState(false);
+  const [over, setOver] = useState(false);
+  const href = it.fileId ? `/site/f/${it.fileId}/${encodeURIComponent(it.fileName ?? 'file')}` : (it.url ?? '#');
+  const meta = it.kind === 'note' ? 'from notebook' : it.fileName ?? (it.url ?? '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
+  return (
+    <div
+      className={'site-item' + (it.hidden ? ' hidden' : '') + (over ? ' over' : '')}
+      draggable={!edit}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', it.id);
+        p.onDragStart();
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        if (e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        p.onDropBefore();
+      }}
+    >
+      <span className="grip" title="Drag to reorder or move to another section">⋮⋮</span>
+      <select
+        className="site-kind"
+        value={it.kind}
+        title={KIND_LABEL[it.kind]}
+        disabled={it.kind === 'note' || it.kind === 'file'}
+        onChange={(e) => p.onChange({ kind: e.target.value as SiteKind })}
+      >
+        {(it.kind === 'note' || it.kind === 'file' ? [it.kind] : (['video', 'game', 'link'] as SiteKind[])).map((k) => (
+          <option key={k} value={k}>
+            {KIND_ICON[k]}
+          </option>
+        ))}
+      </select>
+      <div className="site-item-text">
+        {edit ? (
+          <InlineEdit
+            value={it.title}
+            onDone={(v) => {
+              setEdit(false);
+              if (v?.trim() && v.trim() !== it.title) p.onChange({ title: v.trim() });
+            }}
+          />
+        ) : (
+          <span className="site-title" onClick={() => setEdit(true)} title="Click to rename">
+            {it.title}
+            {it.hidden && <span className="badge">hidden</span>}
+          </span>
+        )}
+        <span className="site-meta">
+          {KIND_LABEL[it.kind]} · {meta} · {relDate(it.updatedAt)}
+        </span>
+      </div>
+      <select
+        className="site-move"
+        value={it.sectionId ?? OTHER}
+        title="Section"
+        onChange={(e) => p.onChange({ sectionId: e.target.value === OTHER ? null : e.target.value })}
+      >
+        {p.sections.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+        <option value={OTHER}>Other</option>
+      </select>
+      <a className="icon-btn" href={href} target="_blank" rel="noopener" title="Open">
+        ↗
+      </a>
+      <button
+        className="icon-btn"
+        title={it.hidden ? 'Hidden from students – click to show' : 'Visible to students – click to hide'}
+        onClick={() => p.onChange({ hidden: !it.hidden })}
+      >
+        {it.hidden ? '🙈' : '👁'}
+      </button>
+      <button className="icon-btn danger" title="Remove from the site" onClick={p.onDelete}>
+        ×
+      </button>
+    </div>
+  );
+}

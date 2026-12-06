@@ -7,6 +7,7 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { OAuth2Client } from 'google-auth-library';
 import { openDb } from './db.ts';
+import { registerSite } from './site.ts';
 
 // lokalnie: zmienne z pliku .env (na produkcji ustawia je Coolify)
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -106,12 +107,13 @@ interface Change {
   deleted: boolean;
 }
 
-app.use('/api/sync', async (c, next) => {
+const requireUser = async (c: Context, next: () => Promise<void>) => {
   const user = await currentUser(c);
   if (!user) return c.json({ error: 'Not signed in' }, 401);
   c.set('user', user);
   await next();
-});
+};
+app.use('/api/sync', requireUser);
 
 /**
  * Wypycha zmiany klienta (wygrywa nowszy ts) i zwraca wszystko, co zmieniło się od `since`.
@@ -146,6 +148,9 @@ app.post('/api/sync', bodyLimit({ maxSize: 50 * 1024 * 1024 }), async (c) => {
 });
 
 // ---------- frontend (produkcyjnie) ----------
+
+// strona klasy dla uczniów (publiczna) + panel /api/site
+registerSite(app, db, requireUser, { siteHost: (process.env.SITE_HOST ?? '').trim().toLowerCase() });
 
 app.get('/health', (c) => c.text('ok'));
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));

@@ -1,6 +1,8 @@
 /**
  * Postgres: produkcyjnie przez DATABASE_URL (pg), lokalnie bez konfiguracji – PGlite (Postgres w procesie).
  */
+import { SITE_SCHEMA } from './site.ts';
+
 export interface Db {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
 }
@@ -55,7 +57,7 @@ export async function openDb(): Promise<Db> {
     db = { query: (sql, params) => lite.query(sql, params as unknown[]) as never };
     console.log('[db] PGlite (local dev) in', dir);
   }
-  for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) {
+  for (const stmt of (SCHEMA + ';' + SITE_SCHEMA).split(';').map((s) => s.trim()).filter(Boolean)) {
     await db.query(stmt);
   }
   return db;

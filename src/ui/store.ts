@@ -86,8 +86,12 @@ interface UIState {
   /** zwinięte grupy w panelu bocznym: klucz → true */
   collapsed: Record<string, boolean>;
   user: SyncUser | null;
+  /** publikuj eksport na stronę klasy – zapamiętane osobno dla każdej klasy */
+  sitePublish: Record<string, boolean>;
 
   // stan chwilowy
+  /** panel strony klasy zamiast tablicy */
+  siteOpen: boolean;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -130,6 +134,8 @@ export const useUI = create<UIState>()(
       hintsOpen: true,
       collapsed: {},
       user: null,
+      sitePublish: {},
+      siteOpen: false,
 
       zoom: 1,
       canUndo: false,
@@ -167,6 +173,7 @@ export const useUI = create<UIState>()(
         hintsOpen: s.hintsOpen,
         collapsed: s.collapsed,
         user: s.user,
+        sitePublish: s.sitePublish,
       }),
     },
   ),

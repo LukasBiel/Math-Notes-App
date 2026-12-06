@@ -31,3 +31,21 @@ Jedna usługa (Dockerfile): serwer Hono serwuje frontend i API `/api/*`, dane w 
 - Po zalogowaniu zmiany idą na serwer ~1,5 s po edycji; pobieranie co 30 s, przy powrocie do okna i po odzyskaniu sieci.
 - Konflikt (ta sama notatka zmieniona na dwóch komputerach bez synchronizacji): wygrywa nowsza wersja całej notatki.
 - Widok (zoom/pozycja) i „ostatnio otwarte” są osobne dla każdego komputera.
+
+## Strona klasy dla uczniów
+- Adres: `https://<twoja-domena>/site` (lista klas) i `/site/<klasa>`, np. `/site/7b`. Bez logowania, niewidoczna w Google (`noindex` + `robots.txt`).
+- Treść jest w tym samym Postgresie (pliki też), więc kopia zapasowa bazy obejmuje wszystko.
+- Dodawanie: w notatniku *Class site* (lewy dolny róg) albo przy eksporcie PDF zaznacz *Publish to class site*.
+
+### Ładniejszy adres (opcjonalnie)
+**Własna domena (najlepiej):** w DNS dodaj rekord A, np. `matma.twojadomena.pl` → IP serwera Hetznera. W Coolify dopisz tę domenę do aplikacji (po przecinku) i ustaw zmienną `SITE_HOST=matma.twojadomena.pl` – wtedy pod tym adresem od razu otwiera się strona klasy (bez `/site`), a notatnik zostaje pod starym adresem.
+
+**Netlify (za darmo, adres `cos.netlify.app`):** nowy site z jednym plikiem `netlify.toml`:
+```toml
+[[redirects]]
+  from = "/*"
+  to = "https://<adres-z-coolify>/site/:splat"
+  status = 200
+  force = true
+```
+i w Coolify zmienna `SITE_HOST=cos.netlify.app`. Netlify tylko przekazuje ruch, dane zostają na Twoim serwerze.
