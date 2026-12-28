@@ -394,10 +394,10 @@ Planowany podział, do sprawdzenia później:
 
 **Bez zmian w działaniu aplikacji.** Git, Postgres i logowanie już są (patrz "Stan obecny" w rozdziale 1).
 
-- [ ] Przeczytaj cały projekt i opisz w `AUDIT.md`: technologia, uruchamianie, struktura, sposób zapisu notatek, strona klasy, słabe punkty
-- [ ] Przejrzyj istniejące gry poza repozytorium (5.6) i opisz je w `AUDIT.md`: co to jest, jak się uruchamia, czy da się osadzić bez zmian
+- [x] Przeczytaj cały projekt i opisz w `AUDIT.md`: technologia, uruchamianie, struktura, sposób zapisu notatek, strona klasy, słabe punkty
+- [x] Przejrzyj istniejące gry poza repozytorium (5.6) i opisz je w `AUDIT.md`: co to jest, jak się uruchamia, czy da się osadzić bez zmian
 - [ ] Włącz codzienną kopię Postgresa w Coolify, zrób kopię ręcznie i sprawdź jej odtworzenie lokalnie; opisz to w `BACKUP.md`
-- [ ] Wypisz, co w tym planie nie pasuje do obecnego kodu, i zaproponuj zmiany w `DECISIONS.md`
+- [x] Wypisz, co w tym planie nie pasuje do obecnego kodu, i zaproponuj zmiany w `DECISIONS.md`
 
 **Gotowe, gdy:** Łukasz przeczytał `AUDIT.md`, zaakceptował `DECISIONS.md`, a kopia jest sprawdzona.
 
