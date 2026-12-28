@@ -6,7 +6,7 @@
 
 Kopie w przeglądarkach (IndexedDB) to tylko zapas awaryjny. Mają notatki z danego komputera, ale nie mają plików strony klasy.
 
-Stan: ☐ kopia codzienna włączona · ☐ kopia ręczna zrobiona · ☐ odtworzenie sprawdzone · ☐ kopia poza serwerem
+Stan: ☑ kopia codzienna włączona (`daily`, ok. 00:00 UTC) · ☑ kopia ręczna zrobiona · ☑ odtworzenie sprawdzone (28.12.2026) · ☐ kopia poza serwerem
 
 ---
 
@@ -24,7 +24,7 @@ Stan: ☐ kopia codzienna włączona · ☐ kopia ręczna zrobiona · ☐ odtwor
 2. Po chwili w historii (Executions) pojawi się wpis ze statusem *Success* i rozmiarem pliku.
 3. Kliknij **Download** i zapisz plik na swoim komputerze, np. w `C:\Users\lukas\Backups\notatnik\`. Plik ma nazwę w rodzaju `pg-dump-postgres-1767000000.dmp`.
 
-Zapisz sobie tutaj, ile ważył plik i kiedy go zrobiłeś: ……
+Pierwsza kopia: 28.12.2026, 15,4 MB, zapisana w `C:\Users\lukas\Backups\Notatnik_matma\`.
 
 ## 3. Sprawdzenie odtworzenia lokalnie (~10 min)
 
@@ -33,8 +33,8 @@ Kopia, której nie odtworzyliśmy, to tylko nadzieja. Sprawdzamy na Twoim komput
 Potrzebny jest **Docker Desktop**. Jest zainstalowany, wystarczy go uruchomić z menu Start. Potem w terminalu, w folderze z pobranym plikiem:
 
 ```powershell
-# 1. pusty Postgres na chwilę (wersja taka jak w Coolify; numer widać w polu "Image" bazy, np. postgres:17-alpine)
-docker run -d --name nm-restore -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:17
+# 1. pusty Postgres na chwilę (wersja taka jak w Coolify; numer widać w polu "Image" bazy, np. postgres:18; **kopia z Coolify wymaga wersji 17 lub nowszej**, wersja 16 jej nie odczyta)
+docker run -d --name nm-restore -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:18
 
 # 2. wgraj kopię (podmień nazwę pliku)
 docker cp .\pg-dump-postgres-XXXX.dmp nm-restore:/tmp/b.dmp
@@ -84,4 +84,4 @@ Robimy to tylko w razie utraty danych, i najlepiej razem.
 
 | Data | Co | Wynik |
 |---|---|---|
-| | | |
+| 28.12.2026 | ręczna kopia (15,4 MB) odtworzona lokalnie w postgres:18 | ✅ bez błędów: 4 klasy, 22 notatki (+9 w koszu), 43 obrazki, strona klasy grade-9 z 2 PDF otwiera się; ostatnia zmiana w kopii: 18.12.2026 |
