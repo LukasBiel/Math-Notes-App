@@ -1,3 +1,5 @@
+import type { Tab } from './nav';
+import type { Lang } from '../i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ShortcutMap } from '../engine/shortcuts';
@@ -90,10 +92,12 @@ interface UIState {
   user: SyncUser | null;
   /** publikuj eksport na stronę klasy – zapamiętane osobno dla każdej klasy */
   sitePublish: Record<string, boolean>;
+  /** język interfejsu nowych ekranów */
+  lang: Lang;
 
   // stan chwilowy
-  /** panel strony klasy zamiast tablicy */
-  siteOpen: boolean;
+  /** otwarta zakładka (z adresu strony, patrz nav.ts) */
+  tab: Tab;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -137,7 +141,8 @@ export const useUI = create<UIState>()(
       collapsed: {},
       user: null,
       sitePublish: {},
-      siteOpen: false,
+      lang: 'en',
+      tab: 'notes',
 
       zoom: 1,
       canUndo: false,
@@ -176,6 +181,7 @@ export const useUI = create<UIState>()(
         collapsed: s.collapsed,
         user: s.user,
         sitePublish: s.sitePublish,
+        lang: s.lang,
       }),
     },
   ),

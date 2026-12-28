@@ -1277,3 +1277,101 @@ kbd {
   border: 1px solid var(--accent, #4f7cff);
   border-radius: 6px;
 }
+
+/* ---------- zakładki aplikacji ---------- */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.shell > .app {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 36px;
+  flex: none;
+  padding: 0 8px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.tabbar-brand {
+  display: flex;
+  align-items: center;
+  padding: 0 14px 0 6px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+}
+.tabbar-tab {
+  border: 0;
+  background: none;
+  padding: 0 14px;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabbar-tab:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.tabbar-tab.on {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tabbar-gear {
+  font-size: 17px;
+  padding: 0 12px;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--panel);
+}
+.page-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+.page-inner h1 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+.page-soon {
+  max-width: 460px;
+  margin: 14vh auto 0;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.page-soon h2 {
+  color: var(--ink);
+  margin: 8px 0;
+  font-size: 20px;
+}
+.page-soon-icon {
+  font-size: 44px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.settings-row > span {
+  font-weight: 600;
+  min-width: 120px;
+}

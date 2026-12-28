@@ -86,3 +86,5 @@ Codzienne kopie leżą na tym samym serwerze co baza. Chronią przed błędem, n
 | B7 | Wygasłe sesje logowania usuwane przy starcie serwera | higiena bazy |
 | B8 | Katalog gier przed biblioteką materiałów (Etap 3 i 4 zamienione) | gry to główny produkt, biblioteka to narzędzie tylko dla Ciebie |
 | B9 | Gry do druku z `kolko-milionerzy` nie są przenoszone automatycznie; wrzucisz je sam przez panel gier | Twoja decyzja |
+| B10 | Zakładki w cienkim pasku (36 px) na samej górze, nie w panelu bocznym; panel boczny notatek widać tylko w Notes | zawsze w tym samym miejscu; w Games i Lesson panel notatek tylko by przeszkadzał |
+| B11 | Język interfejsu wybierany w ⚙ (domyślnie English); na razie tłumaczą się tylko nowe ekrany | plan: `en` i `pl`, stare teksty stopniowo |

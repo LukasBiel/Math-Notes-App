@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { bootstrap } from '../data/notes';
 import { initSync } from '../data/sync';
 import { BoardView } from './BoardView';
@@ -13,6 +13,9 @@ import { SelectionBar } from './SelectionBar';
 import { ContextMenu, Hints, Toast, TopicDatalist } from './Overlays';
 import { SitePanel } from './SitePanel';
 import { useUI } from './store';
+import { goTab } from './nav';
+import { TabBar } from './TabBar';
+import { AdminOnly, GamesPage, LessonPage, SettingsPage } from './Pages';
 
 let booting: Promise<void> | null = null;
 
@@ -21,12 +24,22 @@ export function App() {
   const noteId = useUI((s) => s.currentNoteId);
   const sidebarOpen = useUI((s) => s.sidebarOpen);
   const reload = useUI((s) => s.boardReload);
-  const siteOpen = useUI((s) => s.siteOpen);
+  const tab = useUI((s) => s.tab);
+  const role = useUI((s) => s.user?.role);
 
-  // otwarcie notatki z panelu bocznego wraca do tablicy
+  // otwarcie innej notatki (np. nowa notatka, tryb lekcji) przenosi do zakładki Notes
+  const seenNote = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    useUI.setState({ siteOpen: false });
-  }, [noteId]);
+    if (!ready) return;
+    if (seenNote.current === undefined) {
+      seenNote.current = noteId; // notatka otwarta przy starcie – bez zmiany zakładki
+      return;
+    }
+    if (seenNote.current !== noteId) {
+      seenNote.current = noteId;
+      goTab('notes');
+    }
+  }, [noteId, ready]);
 
   useEffect(() => {
     (booting ??= bootstrap().then(() => {
@@ -35,19 +48,33 @@ export function App() {
   }, []);
 
   return (
-    <div className="app">
-      {sidebarOpen && <Sidebar />}
-      <main className="main">
-        {siteOpen && <SitePanel />}
-        {ready && noteId && !siteOpen && <BoardView key={noteId + ':' + reload} noteId={noteId} />}
-        <div className="topbar">
-          <NoteHeader />
-          <Toolbar />
-        </div>
-        <Hints />
-        <FrameNameEdit />
-        <SelectionBar />
-      </main>
+    <div className="shell">
+      <TabBar />
+      <div className="app">
+        {tab === 'notes' && sidebarOpen && <Sidebar />}
+        <main className="main">
+          {tab === 'notes' ? (
+            <>
+              {ready && noteId && <BoardView key={noteId + ':' + reload} noteId={noteId} />}
+              <div className="topbar">
+                <NoteHeader />
+                <Toolbar />
+              </div>
+              <Hints />
+              <FrameNameEdit />
+              <SelectionBar />
+            </>
+          ) : tab === 'materials' ? (
+            role === 'teacher' ? <AdminOnly /> : <SitePanel />
+          ) : tab === 'games' ? (
+            <GamesPage />
+          ) : tab === 'lesson' ? (
+            <LessonPage />
+          ) : (
+            <SettingsPage />
+          )}
+        </main>
+      </div>
       <NewNoteDialog />
       <ExportDialog />
       <PdfImportDialog />

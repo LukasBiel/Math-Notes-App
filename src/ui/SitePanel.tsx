@@ -7,6 +7,7 @@ import {
   type SiteData, type SiteItem, type SiteKind,
 } from '../data/site';
 import { InlineEdit } from './InlineEdit';
+import { goTab } from './nav';
 import { useUI } from './store';
 
 const KIND_LABEL: Record<SiteKind, string> = { note: 'Notes', file: 'Worksheet', video: 'Video', game: 'Game', link: 'Link' };
@@ -14,7 +15,7 @@ const KIND_ICON: Record<SiteKind, string> = { note: '📘', file: '📄', video:
 const OTHER = '__other';
 
 const toast = (text: string) => useUI.setState({ toast: { id: Date.now(), text } });
-const close = () => useUI.setState({ siteOpen: false });
+const close = () => goTab('notes');
 
 /** Panel strony klasy: co widzą uczniowie, dodawanie linków i plików, działy, kolejność. */
 export function SitePanel() {
