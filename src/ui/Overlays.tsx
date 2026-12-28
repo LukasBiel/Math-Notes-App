@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useUI } from './store';
 import { db } from '../data/db';
-import { MATH_TOPICS } from '../data/notes';
+import { useTopics } from '../data/catalog';
 import { ACTION_LABELS, DEFAULT_SHORTCUTS, type Action } from '../engine/shortcuts';
 
 export function ContextMenu() {
@@ -86,8 +86,10 @@ export function Toast() {
 /** Wspólna lista podpowiedzi tematów dla wszystkich pól „Topic”. */
 export function TopicDatalist() {
   const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
+  const topics = useTopics();
   const used = [...new Set(notes.filter((n) => n.topic && !n.deletedAt).map((n) => n.topic))];
-  const all = [...used, ...MATH_TOPICS.filter((t) => !used.some((u) => u.toLowerCase() === t.toLowerCase()))];
+  const listed = topics.filter((t) => !t.hidden).map((t) => t.nameEn);
+  const all = [...used, ...listed.filter((t) => !used.some((u) => u.toLowerCase() === t.toLowerCase()))];
   return (
     <datalist id="topic-suggestions">
       {all.map((t) => (

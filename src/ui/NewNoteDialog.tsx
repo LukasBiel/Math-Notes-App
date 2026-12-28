@@ -4,6 +4,8 @@ import { db, type NoteKind } from '../data/db';
 import { addClasses, createNote, KINDS, makeTitle, sortClasses } from '../data/notes';
 import { useUI } from './store';
 import { InlineEdit } from './InlineEdit';
+import { TopicPicker, type TopicPickerHandle, type TopicValue } from './TopicPicker';
+import { nameOf, useTopics } from '../data/catalog';
 
 export function NewNoteDialog() {
   const open = useUI((s) => s.newNote.open);
@@ -19,25 +21,28 @@ function NewNoteForm() {
   const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
   const [classId, setClassId] = useState<string | null>(ui.lastClassId);
   const [kind, setKind] = useState<NoteKind>(ui.lastKind);
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState<TopicValue>({ topicId: null, text: '' });
+  const topics = useTopics();
+  const lang = useUI((s) => s.lang);
   const [addingClass, setAddingClass] = useState(false);
-  const topicRef = useRef<HTMLInputElement>(null);
+  const topicRef = useRef<TopicPickerHandle>(null);
 
   useEffect(() => topicRef.current?.focus(), []);
 
-  // ostatnie tematy w wybranej klasie – jako szybkie przyciski
-  const recentTopics = [
+  // ostatnie tematy w wybranej klasie – jako szybkie przyciski i na górze listy
+  const recentIds = [
     ...new Set(
       notes
-        .filter((n) => !n.deletedAt && n.topic && n.classId === classId)
+        .filter((n) => !n.deletedAt && n.topicId && n.classId === classId)
         .sort((a, b) => b.updatedAt - a.updatedAt)
-        .map((n) => n.topic),
+        .map((n) => n.topicId!),
     ),
-  ].slice(0, 5);
+  ];
+  const recentTopics = recentIds.map((id) => topics.find((t) => t.id === id && !t.hidden)).filter((t) => !!t).slice(0, 5);
 
   const create = () => {
     close();
-    void createNote({ classId, kind, topic });
+    void createNote({ classId, kind, topicId: topic.topicId, topic: topic.text });
   };
 
   return (
@@ -47,7 +52,7 @@ function NewNoteForm() {
         onPointerDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') close();
-          if (e.key === 'Enter' && !addingClass) create();
+          if (e.key === 'Enter' && !addingClass && !(e.target as HTMLElement).closest('.topic-picker')) create();
         }}
       >
         <h2>New note</h2>
@@ -103,19 +108,24 @@ function NewNoteForm() {
 
         <div className="field">
           <label>Topic <span className="optional">optional</span></label>
-          <input
+          <TopicPicker
             ref={topicRef}
-            className="text-input"
-            list="topic-suggestions"
-            placeholder="e.g. Fractions"
+            className="big"
+            placeholder="Type to search, e.g. fractions"
             value={topic}
-            onChange={(e) => setTopic(e.target.value)}
+            onChange={setTopic}
+            recentIds={recentIds}
+            onEnter={create}
           />
           {recentTopics.length > 0 && (
             <div className="chips small">
               {recentTopics.map((t) => (
-                <button key={t} className={'chip' + (topic === t ? ' active' : '')} onClick={() => setTopic(t)}>
-                  {t}
+                <button
+                  key={t.id}
+                  className={'chip' + (topic.topicId === t.id ? ' active' : '')}
+                  onClick={() => setTopic({ topicId: t.id, text: t.nameEn })}
+                >
+                  {nameOf(t, lang)}
                 </button>
               ))}
             </div>
@@ -123,7 +133,7 @@ function NewNoteForm() {
         </div>
 
         <div className="dialog-footer">
-          <span className="preview">{makeTitle(kind, topic, Date.now())}</span>
+          <span className="preview">{makeTitle(kind, topic.text, Date.now())}</span>
           <button className="primary" onClick={create}>
             Create <kbd>Enter</kbd>
           </button>

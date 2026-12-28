@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
-import { setClassLevel, setClassSchoolYear, sortClasses } from '../data/notes';
+import { renameTopic, setClassLevel, setClassSchoolYear, sortClasses } from '../data/notes';
 import { AREAS, addLevel, addTopic, nameOf, updateLevel, updateTopic, useLevels, useTopics } from '../data/catalog';
 import type { TopicArea } from '../data/db';
 import { useT, type Lang } from '../i18n';
@@ -149,7 +149,7 @@ export function SettingsPage() {
               </div>
               {list.map((x) => (
                 <div key={x.id} className={'set-topic' + (x.hidden ? ' is-hidden' : '')}>
-                  <Field value={x.nameEn} onSave={(v) => v && updateTopic(x.id, { nameEn: v })} />
+                  <Field value={x.nameEn} onSave={(v) => v && renameTopic(x.id, { nameEn: v })} />
                   <Field value={x.namePl} placeholder={nameOf(x, 'en')} onSave={(v) => updateTopic(x.id, { namePl: v })} />
                   <select className="set-area-select" value={x.area} title={t('settings.topics.area')} onChange={(e) => updateTopic(x.id, { area: e.target.value as TopicArea })}>
                     {AREAS.map((o) => (

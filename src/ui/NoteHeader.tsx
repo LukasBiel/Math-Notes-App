@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type NoteKind } from '../data/db';
 import { KINDS, renameNote, sortClasses, updateNote } from '../data/notes';
 import { useUI } from './store';
 import { InlineEdit } from './InlineEdit';
 import { pickPdfFile } from '../pdf/importPdf';
+import { TopicPicker } from './TopicPicker';
 
 /** Pasek otwartej notatki: typ, nazwa, klasa, temat – wszystko zmienialne jednym klikiem. */
 export function NoteHeader() {
@@ -77,7 +78,11 @@ export function NoteHeader() {
             ))}
           </select>
 
-          <TopicInput key={note.id} value={note.topic} onCommit={(t) => void updateNote(note.id, { topic: t })} />
+          <TopicPicker
+            key={note.id}
+            value={{ topicId: note.topicId ?? null, text: note.topic }}
+            onChange={(v) => void updateNote(note.id, { topicId: v.topicId, topic: v.text })}
+          />
           <button className="pdf-btn import" title="Import PDF to write on it (Ctrl+O) – or drop a PDF file on the board" onClick={pickPdfFile}>
             Import PDF
           </button>
@@ -90,27 +95,3 @@ export function NoteHeader() {
   );
 }
 
-function TopicInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
-  const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
-  const commit = () => {
-    if (v.trim() !== value) onCommit(v);
-  };
-  return (
-    <input
-      className="topic-input"
-      list="topic-suggestions"
-      placeholder="Topic"
-      value={v}
-      onChange={(e) => setV(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        if (e.key === 'Escape') {
-          setV(value);
-          setTimeout(() => (e.target as HTMLInputElement).blur());
-        }
-      }}
-    />
-  );
-}

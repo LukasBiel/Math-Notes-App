@@ -1451,3 +1451,51 @@ kbd {
 .set-class.needs-year { border-color: #f0b44c; background: #fffaf0; }
 .set-class-name { font-weight: 600; }
 .set-class-sy { border-color: var(--line); }
+
+/* ---------- wybór tematu ---------- */
+
+.topic-picker { position: relative; display: inline-block; }
+.topic-picker.big { display: block; }
+.topic-picker.big .topic-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+}
+.topic-picker.big .topic-input:focus { border-color: var(--accent); }
+.topic-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 260px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #0002;
+}
+.topic-picker.big .topic-menu { right: 0; }
+.topic-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.topic-opt.hi { background: var(--accent-bg); }
+.topic-opt.on { font-weight: 600; }
+.topic-opt.add { color: var(--accent); font-weight: 600; }
+.topic-opt.clear { color: var(--muted); }
+.topic-recent { margin-left: auto; font-size: 11px; color: var(--faint); }

@@ -15,17 +15,6 @@ export const KINDS: { id: NoteKind; label: string; icon: string }[] = [
 
 export const kindInfo = (k: NoteKind) => KINDS.find((x) => x.id === k) ?? KINDS[0];
 
-/** Podpowiedzi tematów (oprócz tych już użytych). */
-export const MATH_TOPICS = [
-  'Natural numbers', 'Integers', 'Fractions', 'Decimals', 'Percentages', 'Powers and roots',
-  'Algebraic expressions', 'Equations', 'Inequalities', 'Systems of equations', 'Proportions',
-  'Functions', 'Linear functions', 'Quadratic functions', 'Polynomials', 'Rational functions',
-  'Exponential functions', 'Logarithms', 'Sequences', 'Trigonometry',
-  'Angles', 'Triangles', 'Pythagorean theorem', 'Quadrilaterals', 'Polygons', 'Circles',
-  'Area and perimeter', 'Coordinate geometry', 'Solid geometry', 'Vectors',
-  'Probability', 'Statistics', 'Combinatorics', 'Derivatives', 'Exam prep',
-];
-
 const CLASS_COLORS = ['#4f7cff', '#ff8a3d', '#2bb673', '#e5484d', '#8e6cf0', '#00a3bf', '#d4a017', '#e86fb0'];
 
 const TRASH_DAYS = 30;
@@ -58,6 +47,8 @@ export interface NewNoteOpts {
   classId?: string | null;
   kind?: NoteKind;
   topic?: string;
+  /** temat z listy; nazwa (topic) bierze się wtedy z tematu */
+  topicId?: string | null;
   title?: string;
   /** notatka „zastępcza” tworzona przez aplikację – pusta znika przy przejściu do innej */
   scratch?: boolean;
@@ -68,14 +59,17 @@ export async function createNote(opts: NewNoteOpts = {}) {
   const now = Date.now();
   const classId = opts.classId !== undefined ? opts.classId : ui.lastClassId;
   const kind = opts.kind ?? ui.lastKind;
-  const topic = (opts.topic ?? '').trim();
+  const t = await resolveTopic(opts.topicId, opts.topic);
   const title = opts.title?.trim();
+  const cls = classId ? await db.classes.get(classId) : undefined;
   const note: NoteMeta = {
     id: uid(),
-    title: title || makeTitle(kind, topic, now),
+    title: title || makeTitle(kind, t.topic, now),
     autoTitle: !title,
-    classId: classId && (await db.classes.get(classId)) ? classId : null,
-    topic,
+    classId: cls ? cls.id : null,
+    topic: t.topic,
+    topicId: t.topicId,
+    ...levelSnapshot(cls),
     kind,
     createdAt: now,
     updatedAt: now,
@@ -107,15 +101,52 @@ export async function openNote(id: string) {
   useUI.setState({ currentNoteId: id, boardCount: -1 });
 }
 
-export async function updateNote(id: string, patch: Partial<Pick<NoteMeta, 'classId' | 'topic' | 'kind'>>) {
+export async function updateNote(id: string, patch: Partial<Pick<NoteMeta, 'classId' | 'topic' | 'topicId' | 'kind'>>) {
   const n = await db.notes.get(id);
   if (!n) return;
   const next = { ...n, ...patch, scratch: false }; // użyta świadomie – już nie znika sama
-  if (patch.topic !== undefined) next.topic = patch.topic.trim();
+  if (patch.topic !== undefined || patch.topicId !== undefined) Object.assign(next, await resolveTopic(patch.topicId, patch.topic));
+  // zmiana klasy = nowy Year i rok szkolny z tej klasy
+  if (patch.classId !== undefined && patch.classId !== n.classId) {
+    Object.assign(next, levelSnapshot(patch.classId ? await db.classes.get(patch.classId) : undefined));
+  }
   if (next.autoTitle) next.title = makeTitle(next.kind, next.topic, next.createdAt);
   await db.notes.put(next);
   if (patch.classId !== undefined) useUI.setState({ lastClassId: patch.classId });
   if (patch.kind) useUI.setState({ lastKind: patch.kind });
+}
+
+/** Nowa nazwa tematu z listy – także w notatkach z tym tematem (i ich automatycznych tytułach). */
+export async function renameTopic(id: string, patch: { nameEn?: string; namePl?: string }) {
+  await db.topics.update(id, patch);
+  if (!patch.nameEn) return;
+  const notes = await db.notes.filter((n) => n.topicId === id).toArray();
+  for (const n of notes) {
+    await db.notes.update(n.id, {
+      topic: patch.nameEn,
+      ...(n.autoTitle ? { title: makeTitle(n.kind, patch.nameEn, n.createdAt) } : {}),
+    });
+  }
+}
+
+/** Year i rok szkolny z klasy – zapisywane w notatce (bez klasy: tylko rok szkolny). */
+export function levelSnapshot(cls: ClassGroup | undefined): Pick<NoteMeta, 'levelId' | 'schoolYear'> {
+  return { levelId: cls?.levelId ?? null, schoolYear: cls?.schoolYear || currentSchoolYear() };
+}
+
+/**
+ * Temat notatki: z listy (topicId) albo z tekstu – tekst pasujący do tematu z listy dostaje jego id.
+ */
+async function resolveTopic(topicId: string | null | undefined, text: string | undefined) {
+  if (topicId) {
+    const t = await db.topics.get(topicId);
+    if (t) return { topicId: t.id, topic: t.nameEn };
+  }
+  const name = (text ?? '').trim();
+  if (!name) return { topicId: null, topic: '' };
+  const key = name.toLowerCase();
+  const match = (await db.topics.toArray()).find((t) => t.nameEn.toLowerCase() === key || t.namePl.toLowerCase() === key);
+  return match ? { topicId: match.id, topic: match.nameEn } : { topicId: null, topic: name };
 }
 
 export async function renameNote(id: string, title: string) {

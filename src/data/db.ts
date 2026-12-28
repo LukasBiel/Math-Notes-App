@@ -28,7 +28,14 @@ export interface NoteMeta extends SyncFields {
   /** true = nazwa generowana automatycznie (typ – temat · data), aktualizuje się przy zmianie typu/tematu */
   autoTitle: boolean;
   classId: string | null;
+  /** nazwa tematu do wyświetlania (stare notatki: dawny wolny tekst) */
   topic: string;
+  /** temat z listy (Settings → Topics); brak = stara notatka albo bez tematu */
+  topicId?: string | null;
+  /** Year klasy w chwili utworzenia notatki / przypisania klasy – nie zmienia się, gdy klasa „awansuje” */
+  levelId?: string | null;
+  /** rok szkolny, np. "2026/27" – zapisany razem z levelId */
+  schoolYear?: string;
   kind: NoteKind;
   createdAt: number;
   updatedAt: number;
