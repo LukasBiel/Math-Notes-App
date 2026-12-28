@@ -46,7 +46,33 @@ export interface ImageRec extends SyncFields {
   dataUrl: string;
 }
 
-export type SyncTable = 'classes' | 'notes' | 'docs' | 'images';
+export type TopicArea = 'number' | 'algebra' | 'geometry' | 'statistics' | 'other';
+
+/** Temat (np. "Adding fractions"). Lista startowa jest w kodzie (catalog.ts), własne tematy dopisuje nauczyciel. */
+export interface Topic extends SyncFields {
+  id: string;
+  slug: string;
+  nameEn: string;
+  namePl: string;
+  area: TopicArea;
+  relatedIds: string[];
+  sortOrder: number;
+  /** z listy startowej (nie da się usunąć, można ukryć) */
+  builtin?: boolean;
+  hidden?: boolean;
+}
+
+/** Poziom = angielski Year (np. "Year 7"). */
+export interface Level extends SyncFields {
+  id: string;
+  nameEn: string;
+  namePl: string;
+  sortOrder: number;
+  builtin?: boolean;
+  hidden?: boolean;
+}
+
+export type SyncTable = 'classes' | 'notes' | 'docs' | 'images' | 'topics' | 'levels';
 
 /** Ślad po trwałym usunięciu – żeby usunięcie dotarło na serwer. */
 export interface Tombstone {
@@ -63,6 +89,8 @@ class NotebookDB extends Dexie {
   tombstones!: Table<Tombstone, string>;
   images!: Table<ImageRec, string>;
   kv!: Table<{ key: string; value: unknown }, string>;
+  topics!: Table<Topic, string>;
+  levels!: Table<Level, string>;
 
   constructor() {
     super('notatnik');
@@ -79,6 +107,7 @@ class NotebookDB extends Dexie {
       kv: 'key',
     });
     this.version(3).stores({ images: 'id, _dirty' });
+    this.version(4).stores({ topics: 'id, _dirty', levels: 'id, _dirty' });
   }
 }
 

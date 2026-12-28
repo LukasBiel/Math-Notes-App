@@ -1,5 +1,6 @@
 import type { Camera, El } from '../engine/types';
 import { useUI } from '../ui/store';
+import { seedCatalog } from './catalog';
 import { db, tomb, type ClassGroup, type NoteKind, type NoteMeta } from './db';
 
 export const KINDS: { id: NoteKind; label: string; icon: string }[] = [
@@ -241,6 +242,8 @@ export { CLASS_COLORS };
 // ---------- start aplikacji ----------
 
 export async function bootstrap() {
+  await seedCatalog();
+
   // przeniesienie notatki z etapu 1 (localStorage)
   const old = localStorage.getItem('notatnik:v0:doc');
   if (old) {

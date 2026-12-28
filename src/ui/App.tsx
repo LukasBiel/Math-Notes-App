@@ -15,7 +15,8 @@ import { SitePanel } from './SitePanel';
 import { useUI } from './store';
 import { goTab } from './nav';
 import { TabBar } from './TabBar';
-import { AdminOnly, GamesPage, LessonPage, SettingsPage } from './Pages';
+import { AdminOnly, GamesPage, LessonPage } from './Pages';
+import { SettingsPage } from './SettingsPage';
 
 let booting: Promise<void> | null = null;
 

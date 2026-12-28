@@ -6,7 +6,7 @@ import { db, type SyncTable } from './db';
 import { openFallback } from './notes';
 import { useUI, type SyncUser } from '../ui/store';
 
-const TABLES: SyncTable[] = ['classes', 'notes', 'docs', 'images'];
+const TABLES: SyncTable[] = ['classes', 'notes', 'docs', 'images', 'topics', 'levels'];
 /** Pola tylko dla tego komputera – ich zmiana nie wymaga synchronizacji. */
 const LOCAL_ONLY = new Set(['cam', 'openedAt']);
 const PULL_EVERY = 30_000;
@@ -139,7 +139,7 @@ export async function syncNow() {
     }
 
     // potwierdzenie: wysłane wiersze nie są już „brudne” (chyba że w międzyczasie znowu się zmieniły)
-    await db.transaction('rw', [db.classes, db.notes, db.docs, db.images, db.tombstones], async () => {
+    await db.transaction('rw', [db.classes, db.notes, db.docs, db.images, db.topics, db.levels, db.tombstones], async () => {
       for (const [tbl, id, ts] of pushed) {
         const row = await db.table<Row>(tbl).get(id);
         if (row && row._dirty && row._ts === ts) await db.table<Row>(tbl).update(id, { _dirty: 0, _remote: 1 });
@@ -175,7 +175,7 @@ async function applyRemote(changes: Change[]) {
   if (!changes.length) return false;
   const current = useUI.getState().currentNoteId;
   let touchesCurrent = false;
-  await db.transaction('rw', [db.classes, db.notes, db.docs, db.images], async () => {
+  await db.transaction('rw', [db.classes, db.notes, db.docs, db.images, db.topics, db.levels], async () => {
     for (const ch of changes) {
       const t = db.table<Row>(ch.tbl);
       const local = await t.get(ch.id);

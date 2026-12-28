@@ -31,7 +31,7 @@ const ADMINS = (process.env.ADMIN_EMAILS ?? '')
 const DEV_LOGIN_EMAIL = PROD ? '' : (process.env.DEV_LOGIN_EMAIL ?? 'dev@localhost');
 const COOKIE = 'nm_session';
 const SESSION_DAYS = 180;
-const SYNC_TABLES = new Set(['classes', 'notes', 'docs', 'images']);
+const SYNC_TABLES = new Set(['classes', 'notes', 'docs', 'images', 'topics', 'levels']);
 /** odpowiedź synchronizacji dzielona na porcje ~ tej wielkości (obrazki bywają duże) */
 const PULL_BYTES = 8 * 1024 * 1024;
 
