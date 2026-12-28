@@ -16,8 +16,6 @@ function Soon({ title, text, icon }: { title: TKey; text: TKey; icon: string }) 
 
 export const GamesPage = () => <Soon icon="🎲" title="games.soon.title" text="games.soon.text" />;
 
-export const LessonPage = () => <Soon icon="🎯" title="lesson.soon.title" text="lesson.soon.text" />;
-
 export function AdminOnly() {
   const t = useT();
   return (

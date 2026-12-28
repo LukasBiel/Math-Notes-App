@@ -15,8 +15,6 @@ const en = {
   'tab.materials.title': 'Your materials and the class site for students (only you see this tab)',
   'games.soon.title': 'Game catalogue – coming soon',
   'games.soon.text': 'All games in one place: a rules video, levels, printables to download and a Play button for online games.',
-  'lesson.soon.title': 'Lesson mode – coming soon',
-  'lesson.soon.text': 'Pick a topic and a Year to see matching games and your old notes on that topic.',
   'settings.title': 'Settings',
   'settings.language': 'Language',
   'settings.classes': 'Classes',
@@ -54,6 +52,26 @@ const en = {
   'tidy.pickTopic': 'Pick a topic…',
   'tidy.setTopic': 'Set topic',
   'tidy.open': 'Open',
+  'lesson.title': 'Lesson',
+  'lesson.topic': 'Topic',
+  'lesson.topic.placeholder': 'Type to search, e.g. fractions',
+  'lesson.year': 'Year',
+  'lesson.fromClass': 'or from a class:',
+  'lesson.open': 'Open',
+  'lesson.notesCount': '{n} notes',
+  'lesson.change': 'Change topic',
+  'lesson.newNote': 'New note',
+  'lesson.games': 'Games',
+  'lesson.games.soon': 'Games for this topic and Year will show up here soon.',
+  'lesson.myNotes': 'My notes',
+  'lesson.myNotes.empty': 'No notes on this topic for this Year yet.',
+  'lesson.otherYears': 'Same topic, other Years',
+  'lesson.related': 'Other topics: {area}',
+  'lesson.noYear': 'no Year',
+  'lesson.unsorted': 'Unsorted',
+  'lesson.copy': 'Copy as new',
+  'lesson.copy.help': 'A new copy for a class; the old note stays as it is',
+  'lesson.copyFor': 'Copy for which class?',
 } as const;
 
 export type TKey = keyof typeof en;
@@ -67,8 +85,6 @@ const pl: Partial<Record<TKey, string>> = {
   'tab.materials.title': 'Twoje materiały i strona klasy dla uczniów (tę zakładkę widzisz tylko Ty)',
   'games.soon.title': 'Katalog gier – wkrótce',
   'games.soon.text': 'Wszystkie gry w jednym miejscu: nagranie z zasadami, poziomy, pliki do druku i przycisk Play dla gier online.',
-  'lesson.soon.title': 'Tryb lekcji – wkrótce',
-  'lesson.soon.text': 'Wybierz temat i Year, a zobaczysz pasujące gry i swoje stare notatki z tego tematu.',
   'settings.title': 'Ustawienia',
   'settings.language': 'Język',
   'settings.classes': 'Klasy',
@@ -106,14 +122,38 @@ const pl: Partial<Record<TKey, string>> = {
   'tidy.pickTopic': 'Wybierz temat…',
   'tidy.setTopic': 'Ustaw temat',
   'tidy.open': 'Otwórz',
+  'lesson.title': 'Lekcja',
+  'lesson.topic': 'Temat',
+  'lesson.topic.placeholder': 'Wpisz, np. ułamki',
+  'lesson.year': 'Year',
+  'lesson.fromClass': 'albo z klasy:',
+  'lesson.open': 'Otwórz',
+  'lesson.notesCount': 'notatki: {n}',
+  'lesson.change': 'Zmień temat',
+  'lesson.newNote': 'Nowa notatka',
+  'lesson.games': 'Gry',
+  'lesson.games.soon': 'Wkrótce pojawią się tu gry do tego tematu i Year.',
+  'lesson.myNotes': 'Moje notatki',
+  'lesson.myNotes.empty': 'Nie ma jeszcze notatek z tego tematu dla tego Year.',
+  'lesson.otherYears': 'Ten sam temat, inne Years',
+  'lesson.related': 'Inne tematy: {area}',
+  'lesson.noYear': 'bez Year',
+  'lesson.unsorted': 'Bez klasy',
+  'lesson.copy': 'Skopiuj jako nową',
+  'lesson.copy.help': 'Nowa kopia dla klasy; stara notatka zostaje bez zmian',
+  'lesson.copyFor': 'Kopia dla której klasy?',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, pl };
 
-export const translate = (lang: Lang, key: TKey) => DICTS[lang][key] ?? en[key];
+/** {nazwa} w tekście zastępuje wartość z vars, np. t("lesson.notesCount", { n: 3 }) */
+export const translate = (lang: Lang, key: TKey, vars?: Record<string, string | number>) => {
+  const s = DICTS[lang][key] ?? en[key];
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
+};
 
 /** Funkcja t() dla komponentu – odświeża się po zmianie języka. */
 export function useT() {
   const lang = useUI((s) => s.lang);
-  return (key: TKey) => translate(lang, key);
+  return (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
 }

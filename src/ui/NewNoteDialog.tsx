@@ -19,15 +19,21 @@ function NewNoteForm() {
   const ui = useUI.getState();
   const classes = useLiveQuery(() => db.classes.toArray(), []) ?? [];
   const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
-  const [classId, setClassId] = useState<string | null>(ui.lastClassId);
+  const start = ui.newNote;
+  const [classId, setClassId] = useState<string | null>(start.classId !== undefined ? start.classId : ui.lastClassId);
   const [kind, setKind] = useState<NoteKind>(ui.lastKind);
-  const [topic, setTopic] = useState<TopicValue>({ topicId: null, text: '' });
+  const [topic, setTopic] = useState<TopicValue>({ topicId: start.topicId ?? null, text: '' });
   const topics = useTopics();
   const lang = useUI((s) => s.lang);
   const [addingClass, setAddingClass] = useState(false);
   const topicRef = useRef<TopicPickerHandle>(null);
+  const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => topicRef.current?.focus(), []);
+  // temat już wpisany (np. z trybu lekcji) – zostaje tylko wybór klasy i Enter
+  useEffect(() => {
+    if (!start.topicId) topicRef.current?.focus();
+    else box.current?.focus(); // Enter = Create
+  }, [start.topicId]);
 
   // ostatnie tematy w wybranej klasie – jako szybkie przyciski i na górze listy
   const recentIds = [
@@ -48,6 +54,8 @@ function NewNoteForm() {
   return (
     <div className="backdrop" onPointerDown={close}>
       <div
+        ref={box}
+        tabIndex={-1}
         className="dialog"
         onPointerDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {

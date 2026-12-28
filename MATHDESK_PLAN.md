@@ -455,11 +455,11 @@ Planowany podział, do sprawdzenia później:
 
 ### Etap 2. Tryb lekcji z notatkami
 
-- [ ] Zakładka Lesson z wyborem tematu i poziomu (oraz skrótem przez klasę)
-- [ ] Sekcja My notes: notatki z tego tematu i poziomu, także z zeszłych lat, z podpisem klasy i roku
-- [ ] New note: przejście do Notes z wpisanym tematem, klasa wybierana jak zawsze
-- [ ] "Skopiuj jako nową"
-- [ ] Miejsce na gry, na razie puste, z jednym zdaniem
+- [x] Zakładka Lesson z wyborem tematu i poziomu (oraz skrótem przez klasę)
+- [x] Sekcja My notes: notatki z tego tematu i poziomu, także z zeszłych lat, z podpisem klasy i roku
+- [x] New note: przejście do Notes z wpisanym tematem, klasa wybierana jak zawsze
+- [x] "Skopiuj jako nową"
+- [x] Miejsce na gry, na razie puste, z jednym zdaniem
 
 **Gotowe, gdy:** Łukasz wybiera temat i poziom, widzi stare notatki i tworzy nową, która po ponownym otwarciu trybu lekcji jest na swoim miejscu.
 

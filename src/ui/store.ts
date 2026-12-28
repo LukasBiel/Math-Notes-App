@@ -51,6 +51,12 @@ export interface MenuItem {
   swatch?: string;
 }
 
+/** otwarta lekcja: temat + Year */
+export interface LessonKey {
+  topicId: string;
+  levelId: string;
+}
+
 export interface SyncUser {
   id: string;
   email: string;
@@ -94,17 +100,22 @@ interface UIState {
   sitePublish: Record<string, boolean>;
   /** język interfejsu nowych ekranów */
   lang: Lang;
+  /** ostatnio otwierane lekcje (temat + Year), najnowsza pierwsza */
+  recentLessons: LessonKey[];
 
   // stan chwilowy
   /** otwarta zakładka (z adresu strony, patrz nav.ts) */
   tab: Tab;
+  /** otwarta lekcja (z adresu strony); null = ekran wyboru */
+  lesson: LessonKey | null;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
   /** liczba elementów w otwartej notatce; -1 = jeszcze nie wczytana */
   boardCount: number;
   api: BoardApi | null;
-  newNote: { open: boolean };
+  /** okno nowej notatki; topicId/classId = wartości startowe (np. z trybu lekcji) */
+  newNote: { open: boolean; topicId?: string; classId?: string | null };
   exportOpen: boolean;
   /** zmiana nazwy strony – pole tekstowe nad etykietą (współrzędne ekranu tablicy) */
   frameEdit: { id: string; x: number; y: number; value: string } | null;
@@ -142,7 +153,9 @@ export const useUI = create<UIState>()(
       user: null,
       sitePublish: {},
       lang: 'en',
+      recentLessons: [],
       tab: 'notes',
+      lesson: null,
 
       zoom: 1,
       canUndo: false,
@@ -182,6 +195,7 @@ export const useUI = create<UIState>()(
         user: s.user,
         sitePublish: s.sitePublish,
         lang: s.lang,
+        recentLessons: s.recentLessons,
       }),
     },
   ),

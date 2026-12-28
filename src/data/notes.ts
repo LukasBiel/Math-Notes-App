@@ -189,6 +189,36 @@ export async function duplicateNote(id: string) {
   await openNote(copy.id);
 }
 
+/**
+ * „Copy as new” z trybu lekcji: kopia treści dla wybranej klasy.
+ * Year i rok szkolny bierze z tej klasy (nie ze starej notatki), data i nazwa są nowe.
+ */
+export async function copyNoteAsNew(id: string, classId: string | null) {
+  const [n, d] = await Promise.all([db.notes.get(id), db.docs.get(id)]);
+  if (!n) return;
+  const cls = classId ? await db.classes.get(classId) : undefined;
+  const now = Date.now();
+  const copy: NoteMeta = {
+    ...n,
+    id: uid(),
+    classId: cls ? cls.id : null,
+    ...levelSnapshot(cls),
+    title: n.autoTitle ? makeTitle(n.kind, n.topic, now) : n.title + " (copy)",
+    createdAt: now,
+    updatedAt: now,
+    openedAt: now,
+    deletedAt: null,
+    scratch: false,
+  };
+  await db.transaction("rw", db.notes, db.docs, async () => {
+    await db.notes.add(copy);
+    await db.docs.add({ noteId: copy.id, elements: structuredClone(d?.elements ?? []) });
+  });
+  useUI.setState({ lastClassId: copy.classId });
+  await openNote(copy.id);
+  return copy;
+}
+
 export async function trashNote(id: string) {
   await db.notes.update(id, { deletedAt: Date.now() });
   if (useUI.getState().currentNoteId === id) await openFallback(id);

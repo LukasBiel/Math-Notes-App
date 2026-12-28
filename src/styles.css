@@ -1544,3 +1544,28 @@ kbd {
 .tidy-bulk { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .tidy-bulk .topic-input { height: 30px; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; width: 240px; }
 button.primary.small { padding: 5px 12px; font-size: 13px; }
+
+/* ---------- tryb lekcji ---------- */
+.lesson-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-bottom: 22px; }
+.lesson-card {
+  display: grid; gap: 3px; text-align: left; padding: 10px 12px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; font: inherit;
+}
+.lesson-card:hover { border-color: var(--accent); }
+.lesson-card span { color: var(--muted); font-size: 12px; }
+.lesson-pick { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.lesson-pick .field { margin-bottom: 16px; }
+.lesson-classes { align-items: center; margin-top: 8px; }
+.lesson-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.lesson-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lesson-title h1 { margin: 0 !important; }
+.lesson-title select { height: 30px; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font: inherit; background: #fff; }
+.lesson-sec { margin-top: 22px; }
+.lesson-sec h2 { font-size: 16px; margin: 0 0 8px; }
+.lesson-sec h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+.lesson-note { cursor: pointer; }
+.lesson-note:hover { border-color: var(--accent); }
+.lesson-empty { display: flex; align-items: center; gap: 12px; padding: 12px; background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
+.lesson-related { margin-top: 26px; }
+.lesson-related summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
+.lesson-count { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); font-size: 11px; }
