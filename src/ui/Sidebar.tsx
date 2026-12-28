@@ -3,11 +3,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type ClassGroup, type NoteMeta } from '../data/db';
 import {
   addClasses, CLASS_COLORS, createNote, deleteClass, duplicateNote, emptyTrash, kindInfo, openNote,
-  purgeNote, relDate, renameClass, renameNote, restoreNote, setClassColor, sortClasses, trashNote, updateNote,
+  purgeNote, relDate, renameClass, renameNote, restoreNote, setClassColor, setClassLevel, sortClasses, trashNote, updateNote,
 } from '../data/notes';
 import { openMenu, toggleCollapsed, useUI, type MenuItem } from './store';
 import { InlineEdit } from './InlineEdit';
 import { Account } from './Account';
+import { useLevels } from '../data/catalog';
 
 const lastTouched = (n: NoteMeta) => Math.max(n.updatedAt, n.openedAt);
 const byRecent = (a: NoteMeta, b: NoteMeta) => lastTouched(b) - lastTouched(a);
@@ -236,6 +237,15 @@ function ClassSection({ cls, notes, classes, collapsed }: { cls: ClassGroup; not
   const [renaming, setRenaming] = useState(false);
   const allCollapsed = useUI((s) => s.collapsed);
   const drop = useDrop(cls.id);
+  const levels = useLevels();
+  const level = levels.find((l) => l.id === cls.levelId);
+  const yearItems = (): MenuItem[] => [
+    { label: 'Year', header: true },
+    ...levels
+      .filter((l) => !l.hidden || l.id === cls.levelId)
+      .map((l): MenuItem => ({ label: l.nameEn, checked: l.id === cls.levelId, onClick: () => void setClassLevel(cls.id, l.id) })),
+    ...(cls.levelId ? [{ label: 'No Year', onClick: () => void setClassLevel(cls.id, null) }] : []),
+  ];
 
   // tematy posortowane wg ostatniej aktywności; notatki bez tematu na końcu
   const topics = new Map<string, NoteMeta[]>();
@@ -250,6 +260,7 @@ function ClassSection({ cls, notes, classes, collapsed }: { cls: ClassGroup; not
     openMenu(e, [
       { label: 'New note here', onClick: () => void createNote({ classId: cls.id }) },
       { label: 'Rename', onClick: () => setRenaming(true) },
+      ...yearItems(),
       { label: 'Color', header: true },
       ...CLASS_COLORS.map((c): MenuItem => ({ label: '', swatch: c, checked: c === cls.color, onClick: () => void setClassColor(cls.id, c) })),
       { label: 'Delete class', danger: true, onClick: () => void deleteClass(cls.id) },
@@ -273,6 +284,13 @@ function ClassSection({ cls, notes, classes, collapsed }: { cls: ClassGroup; not
             {cls.name}
           </span>
         )}
+        <button
+          className={'class-year' + (level ? '' : ' missing')}
+          title={level ? `${level.nameEn} · ${cls.schoolYear ?? ''} – click to change` : 'Set the Year of this class'}
+          onClick={(e) => openMenu(e, yearItems())}
+        >
+          {level ? level.nameEn.replace(/^Year\s*/i, 'Y') : '+ Year'}
+        </button>
         <span className="count">{notes.length || ''}</span>
         <button
           className="icon-btn hover-only"

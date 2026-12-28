@@ -1,5 +1,8 @@
 /** Ustawienia: język, poziomy (Years) i tematy. */
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../data/db';
+import { setClassLevel, setClassSchoolYear, sortClasses } from '../data/notes';
 import { AREAS, addLevel, addTopic, nameOf, updateLevel, updateTopic, useLevels, useTopics } from '../data/catalog';
 import type { TopicArea } from '../data/db';
 import { useT, type Lang } from '../i18n';
@@ -62,6 +65,7 @@ export function SettingsPage() {
   const lang = useUI((s) => s.lang);
   const levels = useLevels();
   const topics = useTopics();
+  const classes = sortClasses(useLiveQuery(() => db.classes.toArray(), []) ?? []);
   const [q, setQ] = useState('');
   const [showHidden, setShowHidden] = useState(false);
   const match = (x: { nameEn: string; namePl: string }) =>
@@ -80,6 +84,32 @@ export function SettingsPage() {
             <option value="pl">Polski</option>
           </select>
         </section>
+
+        <h2 className="set-h2">{t('settings.classes')}</h2>
+        <p className="muted set-help">{t('settings.classes.help')}</p>
+        {classes.length ? (
+          <div className="set-classes">
+            {classes.map((c) => (
+              <div key={c.id} className={'set-class' + (c.levelId ? '' : ' needs-year')}>
+                <span className="class-dot" style={{ background: c.color }} />
+                <span className="set-class-name">{c.name}</span>
+                <select value={c.levelId ?? ''} onChange={(e) => void setClassLevel(c.id, e.target.value || null)}>
+                  <option value="">{t('settings.classes.noYear')}</option>
+                  {levels
+                    .filter((l) => !l.hidden || l.id === c.levelId)
+                    .map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {nameOf(l, lang)}
+                      </option>
+                    ))}
+                </select>
+                <Field className="set-class-sy" value={c.schoolYear ?? ''} placeholder="2026/27" onSave={(v) => void setClassSchoolYear(c.id, v)} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">{t('settings.classes.empty')}</p>
+        )}
 
         <h2 className="set-h2">{t('settings.levels')}</h2>
         <p className="muted set-help">{t('settings.levels.help')}</p>

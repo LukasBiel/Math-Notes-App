@@ -80,6 +80,18 @@ export async function seedCatalog() {
   });
 }
 
+/** Bieżący rok szkolny, np. "2026/27" (od września nowy). */
+export function currentSchoolYear(d = new Date()) {
+  const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
+}
+
+/** Year z nazwy klasy, np. "Year 8 Blue" → "level:year-8"; inaczej null. */
+export function guessLevelId(name: string) {
+  const m = name.match(/\b(?:year|y)\s*(\d{1,2})\b/i);
+  return m && +m[1] >= 1 && +m[1] <= 13 ? `level:year-${+m[1]}` : null;
+}
+
 // ---------- odczyt ----------
 
 export const nameOf = (x: { nameEn: string; namePl: string }, lang: Lang) => (lang === 'pl' ? x.namePl || x.nameEn : x.nameEn || x.namePl);

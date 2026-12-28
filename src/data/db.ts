@@ -16,6 +16,10 @@ export interface ClassGroup extends SyncFields {
   name: string;
   color: string;
   createdAt: number;
+  /** poziom klasy (Year), np. "level:year-8" */
+  levelId?: string | null;
+  /** rok szkolny, np. "2026/27" */
+  schoolYear?: string;
 }
 
 export interface NoteMeta extends SyncFields {

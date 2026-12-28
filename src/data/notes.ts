@@ -1,6 +1,6 @@
 import type { Camera, El } from '../engine/types';
 import { useUI } from '../ui/store';
-import { seedCatalog } from './catalog';
+import { currentSchoolYear, guessLevelId, seedCatalog } from './catalog';
 import { db, tomb, type ClassGroup, type NoteKind, type NoteMeta } from './db';
 
 export const KINDS: { id: NoteKind; label: string; icon: string }[] = [
@@ -204,7 +204,7 @@ export async function addClasses(input: string) {
     if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase())) continue;
     const used = new Set(existing.map((c) => c.color));
     const color = CLASS_COLORS.find((c) => !used.has(c)) ?? CLASS_COLORS[existing.length % CLASS_COLORS.length];
-    last = { id: uid(), name, color, createdAt: Date.now() };
+    last = { id: uid(), name, color, createdAt: Date.now(), levelId: guessLevelId(name), schoolYear: currentSchoolYear() };
     existing.push(last);
     await db.classes.add(last);
   }
@@ -213,6 +213,17 @@ export async function addClasses(input: string) {
 
 export async function renameClass(id: string, name: string) {
   if (name.trim()) await db.classes.update(id, { name: name.trim() });
+}
+
+/** Poziom klasy (Year); przy pierwszym ustawieniu dopisuje też bieżący rok szkolny. */
+export async function setClassLevel(id: string, levelId: string | null) {
+  const cls = await db.classes.get(id);
+  if (!cls) return;
+  await db.classes.update(id, { levelId, schoolYear: cls.schoolYear || currentSchoolYear() });
+}
+
+export async function setClassSchoolYear(id: string, schoolYear: string) {
+  await db.classes.update(id, { schoolYear: schoolYear.trim() });
 }
 
 export async function setClassColor(id: string, color: string) {
