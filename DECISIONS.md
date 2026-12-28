@@ -5,11 +5,11 @@ Każdy punkt ma oznaczenie, kogo dotyczy:
 - **[produkt]**: to, co kiedyś dostaną inni nauczyciele (notes, gry, tryb lekcji, konta, subskrypcja); budujemy z myślą o wielu kontach;
 - **[admin]**: narzędzia tylko dla Łukasza (strona klasy, biblioteka materiałów, panel gier); wystarczy, że działa dla jednej osoby.
 
-Część A czeka na Twoją zgodę. Przy każdym punkcie dopisz **OK** albo co zmienić. Część B to drobiazgi, które wybrałem sam.
+Stan 28.12.2026: część A przyjęta (Łukasz rozstrzygnął A2 i A10, resztę zostawił do mojej decyzji). Część B to drobiazgi, które wybrałem sam. Wszystko można zmienić, jeśli coś nie zagra w działaniu.
 
 ---
 
-## A. Do akceptacji
+## A. Przyjęte
 
 ### A1. [produkt] Notatki, klasy, tematy i poziomy zostają tam, gdzie dziś są notatki
 
@@ -25,6 +25,7 @@ Gry, pliki gier, biblioteka i strona klasy to osobne, zwykłe tabele na serwerze
 
 - Zalety: nie zajmują miejsca w bazie, nowa wersja gry to zwykły commit, działają u każdego nauczyciela.
 - ⚠️ Repozytorium `Math-Notes-App` na GitHubie jest **publiczne** (sprawdziłem). Każdy może dziś przeczytać i skopiować kod notesu, a po tym kroku także kod gier. Skoro chcesz to sprzedawać, proponuję zmienić je na **prywatne**: GitHub → repozytorium → Settings → General → Danger Zone → Change visibility. Coolify dalej będzie działał, ale może poprosić o ponowne połączenie z GitHubem. Zrób to przed Etapem 3. To samo dotyczy repozytoriów `number-line` i `interpolate`, jeśli są publiczne.
+- ✅ 28.12.2026: `Math-Notes-App` jest już prywatne. Repozytoria gier Łukasz zmieni później.
 
 ### A3. [admin] Pliki, które wrzucasz Ty, zostają w bazie
 
@@ -67,6 +68,8 @@ Gry, pliki gier, biblioteka i strona klasy to osobne, zwykłe tabele na serwerze
 ### A10. Kopia poza serwerem
 
 Codzienne kopie leżą na tym samym serwerze co baza. Chronią przed błędem, nie przed awarią całego serwera. Propozycja: na razie raz w tygodniu pobierasz najnowszą kopię na komputer (*Download* w Coolify, 15 MB), za darmo. Płatną automatyczną kopię w chmurze rozważymy przed wpuszczeniem innych nauczycieli.
+
+✅ 28.12.2026: na razie ręcznie raz w tygodniu. **Przed pierwszym klientem obowiązkowo automatyczna kopia poza serwerem** (Etap 7).
 
 ---
 

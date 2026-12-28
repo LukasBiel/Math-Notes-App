@@ -515,6 +515,7 @@ Planowany podział, do sprawdzenia później:
 - [ ] Podgląd jako plan darmowy i pro
 - [ ] Testy: użytkownik A nie widzi danych użytkownika B ani narzędzi admina, także po wpisaniu adresu ręcznie
 - [ ] Pusty moduł `billing`
+- [ ] Automatyczna codzienna kopia bazy poza serwerem (np. Hetzner Object Storage); ręczna kopia raz w tygodniu wystarcza tylko, dopóki są same dane Łukasza
 - [ ] Eksport danych do ZIP
 
 **Gotowe, gdy:** testowe konto darmowe widzi dokładnie to, co powinno, i nic więcej.
