@@ -89,3 +89,5 @@ Codzienne kopie leżą na tym samym serwerze co baza. Chronią przed błędem, n
 | B10 | Zakładki w cienkim pasku (36 px) na samej górze, nie w panelu bocznym; panel boczny notatek widać tylko w Notes | zawsze w tym samym miejscu; w Games i Lesson panel notatek tylko by przeszkadzał |
 | B11 | Język interfejsu wybierany w ⚙ (domyślnie English); na razie tłumaczą się tylko nowe ekrany | plan: `en` i `pl`, stare teksty stopniowo |
 | B12 | Lista startowa tematów i Years jest w kodzie (`src/data/catalog.ts`) i kopiuje się do każdego konta; wpisy startowe mają stałe id i można je tylko ukryć, nie usunąć | działa offline, dwa komputery nie robią duplikatów, a nowy nauczyciel od razu ma gotową listę |
+| B13 | Stare tematy o identycznej nazwie jak temat z listy przypisują się same; resztę potwierdzasz na liście „To tidy up”. Year starej notatki = Year klasy cofnięty o liczbę lat od utworzenia notatki | plan: niepewne przypadki do potwierdzenia; klasa „awansuje” co rok |
+| B14 | Zmiana klasy notatki = nowy Year i rok szkolny z tej klasy | plan: zapis „przy tworzeniu lub zmianie klasy” |

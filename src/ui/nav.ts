@@ -4,9 +4,10 @@
  */
 import { useUI } from './store';
 
-export type Tab = 'games' | 'lesson' | 'notes' | 'materials' | 'settings';
+/** tidy = lista „To tidy up” (otwierana z panelu bocznego Notes, bez własnej zakładki) */
+export type Tab = 'games' | 'lesson' | 'notes' | 'materials' | 'settings' | 'tidy';
 
-const TABS: Tab[] = ['games', 'lesson', 'notes', 'materials', 'settings'];
+const TABS: Tab[] = ['games', 'lesson', 'notes', 'materials', 'settings', 'tidy'];
 
 export function tabFromPath(path = location.pathname): Tab {
   const first = path.split('/')[1] as Tab;

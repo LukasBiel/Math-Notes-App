@@ -17,6 +17,8 @@ import { goTab } from './nav';
 import { TabBar } from './TabBar';
 import { AdminOnly, GamesPage, LessonPage } from './Pages';
 import { SettingsPage } from './SettingsPage';
+import { TidyPage } from './TidyPage';
+import { autoMatchTopics } from '../data/tidy';
 
 let booting: Promise<void> | null = null;
 
@@ -43,7 +45,7 @@ export function App() {
   }, [noteId, ready]);
 
   useEffect(() => {
-    (booting ??= bootstrap().then(() => {
+    (booting ??= bootstrap().then(autoMatchTopics).then(() => {
       void initSync();
     })).then(() => setReady(true));
   }, []);
@@ -52,7 +54,7 @@ export function App() {
     <div className="shell">
       <TabBar />
       <div className="app">
-        {tab === 'notes' && sidebarOpen && <Sidebar />}
+        {(tab === 'notes' || tab === 'tidy') && sidebarOpen && <Sidebar />}
         <main className="main">
           {tab === 'notes' ? (
             <>
@@ -71,6 +73,8 @@ export function App() {
             <GamesPage />
           ) : tab === 'lesson' ? (
             <LessonPage />
+          ) : tab === 'tidy' ? (
+            <TidyPage />
           ) : (
             <SettingsPage />
           )}

@@ -440,16 +440,16 @@ Planowany podział, do sprawdzenia później:
 
 ### Etap 1. Szkielet, tematy i poziomy
 
-- [ ] Nawigacja z zakładkami: Games, Lesson, Notes, a dla admina także Materials; ustawienia pod ikoną ⚙; Notes działa jak dotąd
-- [ ] Rola użytkownika (`admin`, `teacher`): Łukasz = admin; strona klasy i panele admina widoczne tylko dla admina, także po stronie serwera
-- [ ] `owner_id` w tabelach strony klasy; migracje, które da się cofnąć (`DECISIONS.md`, A4)
-- [ ] Lista tematów startowych z rozdziału 9 i poziomy Year
-- [ ] Edycja tematów i poziomów w ustawieniach
-- [ ] Klasy z poziomem i rokiem szkolnym
-- [ ] Poziom i rok zapisywane w notatce przy tworzeniu lub zmianie klasy
-- [ ] Przeniesienie starych tematów (wolny tekst) na listę tematów, z potwierdzeniem niepewnych przypadków
-- [ ] Przypisywanie tematu do istniejących notatek, także wielu naraz
-- [ ] Pliki tłumaczeń `en` i `pl` dla nowych ekranów; stare teksty przenoszone stopniowo
+- [x] Nawigacja z zakładkami: Games, Lesson, Notes, a dla admina także Materials; ustawienia pod ikoną ⚙; Notes działa jak dotąd
+- [x] Rola użytkownika (`admin`, `teacher`): Łukasz = admin; strona klasy i panele admina widoczne tylko dla admina, także po stronie serwera
+- [x] `owner_id` w tabelach strony klasy; migracje, które da się cofnąć (`DECISIONS.md`, A4)
+- [x] Lista tematów startowych z rozdziału 9 i poziomy Year
+- [x] Edycja tematów i poziomów w ustawieniach
+- [x] Klasy z poziomem i rokiem szkolnym
+- [x] Poziom i rok zapisywane w notatce przy tworzeniu lub zmianie klasy
+- [x] Przeniesienie starych tematów (wolny tekst) na listę tematów, z potwierdzeniem niepewnych przypadków
+- [x] Przypisywanie tematu do istniejących notatek, także wielu naraz
+- [x] Pliki tłumaczeń `en` i `pl` dla nowych ekranów; stare teksty przenoszone stopniowo
 
 **Gotowe, gdy:** wszystkie stare notatki otwierają się jak dawniej, mają temat i poziom albo są na liście "Do uporządkowania".
 

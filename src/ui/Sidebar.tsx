@@ -9,6 +9,9 @@ import { openMenu, toggleCollapsed, useUI, type MenuItem } from './store';
 import { InlineEdit } from './InlineEdit';
 import { Account } from './Account';
 import { useLevels } from '../data/catalog';
+import { isTidyCandidate } from '../data/tidy';
+import { goTab } from './nav';
+import { useT } from '../i18n';
 
 const lastTouched = (n: NoteMeta) => Math.max(n.updatedAt, n.openedAt);
 const byRecent = (a: NoteMeta, b: NoteMeta) => lastTouched(b) - lastTouched(a);
@@ -165,6 +168,7 @@ export function Sidebar() {
           </>
         )}
       </div>
+      <TidyLink count={notes.filter(isTidyCandidate).length} />
       <Account />
     </aside>
   );
@@ -402,5 +406,18 @@ function NoteRow({ note, cls, classes, showClass, hideTopic }: {
         ⋯
       </button>
     </div>
+  );
+}
+
+/** Link do listy „To tidy up” – tylko gdy jest co porządkować. */
+function TidyLink({ count }: { count: number }) {
+  const t = useT();
+  const tab = useUI((s) => s.tab);
+  if (!count && tab !== 'tidy') return null;
+  return (
+    <button className={'tidy-link' + (tab === 'tidy' ? ' on' : '')} onClick={() => goTab(tab === 'tidy' ? 'notes' : 'tidy')}>
+      🧹 {t('tidy.link')}
+      {count > 0 && <span className="tidy-count">{count}</span>}
+    </button>
   );
 }
