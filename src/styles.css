@@ -1268,3 +1268,12 @@ kbd {
   border-radius: 6px;
   width: 180px;
 }
+
+.site-slug-input {
+  width: 9em;
+  margin-left: 1px;
+  padding: 2px 6px;
+  font: inherit;
+  border: 1px solid var(--accent, #4f7cff);
+  border-radius: 6px;
+}

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { relDate, sortClasses } from '../data/notes';
 import {
-  addLink, addSection, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, siteUrl, updateItem, updateSection, uploadFile,
+  addLink, addSection, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, setClassSlug, siteUrl, updateItem, updateSection, uploadFile,
   type SiteData, type SiteItem, type SiteKind,
 } from '../data/site';
 import { InlineEdit } from './InlineEdit';
@@ -178,7 +178,7 @@ export function SitePanel() {
         }
       }}
     >
-      <PanelHeader slug={slug} busy={busy > 0} />
+      <PanelHeader slug={slug} busy={busy > 0} onSlug={cid ? (s) => run(() => setClassSlug(cid, s)) : undefined} />
 
       {classes.length === 0 ? (
         <div className="site-body">
@@ -279,8 +279,14 @@ export function SitePanel() {
   );
 }
 
-function PanelHeader({ slug, busy }: { slug: string | null; busy: boolean }) {
+function PanelHeader({ slug, busy, onSlug }: { slug: string | null; busy: boolean; onSlug?: (slug: string) => void }) {
   const url = siteUrl(slug);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const save = () => {
+    setEditing(false);
+    if (draft.trim() && draft.trim() !== slug) onSlug?.(draft.trim());
+  };
   return (
     <div className="site-head">
       <button className="icon-btn" title="Back to notes (Esc)" onClick={close}>
@@ -289,9 +295,41 @@ function PanelHeader({ slug, busy }: { slug: string | null; busy: boolean }) {
       <h2>Class site</h2>
       {busy && <span className="site-busy">Saving…</span>}
       <span className="spacer" />
-      <a className="site-link" href={url} target="_blank" rel="noopener">
-        {url.replace(/^https?:\/\//, '')} ↗
-      </a>
+      {editing ? (
+        <span className="site-link">
+          {siteUrl().replace(/^https?:\/\//, '')}/
+          <input
+            className="site-slug-input"
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') save();
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setEditing(false);
+              }
+            }}
+          />
+        </span>
+      ) : (
+        <a className="site-link" href={url} target="_blank" rel="noopener">
+          {url.replace(/^https?:\/\//, '')} ↗
+        </a>
+      )}
+      {slug && onSlug && !editing && (
+        <button
+          className="link-btn"
+          title="Change the end of the link. Students with the old link will need the new one."
+          onClick={() => {
+            setDraft(slug);
+            setEditing(true);
+          }}
+        >
+          Edit link
+        </button>
+      )}
       <button
         className="link-btn"
         onClick={() => {

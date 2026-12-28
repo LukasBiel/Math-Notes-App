@@ -19,6 +19,14 @@ const ALLOWED = (process.env.ALLOWED_EMAILS ?? '')
   .split(',')
   .map((s) => s.trim().toLowerCase())
   .filter(Boolean);
+/**
+ * Admin (strona klasy, biblioteka, panel gier). Puste = każdy z ALLOWED_EMAILS jest adminem (jak dotąd).
+ * Przed wpuszczeniem innych nauczycieli trzeba tu wpisać swój adres.
+ */
+const ADMINS = (process.env.ADMIN_EMAILS ?? '')
+  .split(',')
+  .map((s) => s.trim().toLowerCase())
+  .filter(Boolean);
 /** Tylko lokalnie: logowanie bez Google na ten adres. */
 const DEV_LOGIN_EMAIL = PROD ? '' : (process.env.DEV_LOGIN_EMAIL ?? 'dev@localhost');
 const COOKIE = 'nm_session';
@@ -32,30 +40,33 @@ const db = await openDb();
 await db.query('delete from sessions where expires_at < now()');
 const google = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-type User = { id: string; email: string; name: string | null };
+type Role = 'admin' | 'teacher';
+type User = { id: string; email: string; name: string | null; role: Role };
+const roleFor = (email: string): Role => (!ADMINS.length || ADMINS.includes(email.toLowerCase()) ? 'admin' : 'teacher');
 type Env = { Variables: { user: User } };
 
 const app = new Hono<Env>();
 
 async function startSession(c: Context, email: string, name: string | null) {
   const id = email.toLowerCase();
+  const role = roleFor(email);
   await db.query(
-    `insert into users (id, email, name) values ($1, $2, $3)
-     on conflict (id) do update set name = excluded.name`,
-    [id, email, name],
+    `insert into users (id, email, name, role) values ($1, $2, $3, $4)
+     on conflict (id) do update set name = excluded.name, role = excluded.role`,
+    [id, email, name, role],
   );
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5);
   await db.query('insert into sessions (token, user_id, expires_at) values ($1, $2, $3)', [token, id, expires]);
   setCookie(c, COOKIE, token, { httpOnly: true, secure: PROD, sameSite: 'Lax', path: '/', expires });
-  return { id, email, name };
+  return { id, email, name, role };
 }
 
 async function currentUser(c: Context): Promise<User | null> {
   const token = getCookie(c, COOKIE);
   if (!token) return null;
   const { rows } = await db.query<User>(
-    `select u.id, u.email, u.name from sessions s join users u on u.id = s.user_id
+    `select u.id, u.email, u.name, u.role from sessions s join users u on u.id = s.user_id
      where s.token = $1 and s.expires_at > now()`,
     [token],
   );
@@ -117,6 +128,15 @@ const requireUser = async (c: Context, next: () => Promise<void>) => {
 };
 app.use('/api/sync', requireUser);
 
+/** Tylko admin – sprawdzane na serwerze, nie tylko ukryty przycisk. */
+const requireAdmin = async (c: Context, next: () => Promise<void>) => {
+  const user = await currentUser(c);
+  if (!user) return c.json({ error: 'Not signed in' }, 401);
+  if (user.role !== 'admin') return c.json({ error: 'Admin only' }, 403);
+  c.set('user', user);
+  await next();
+};
+
 /**
  * Wypycha zmiany klienta (wygrywa nowszy ts) i zwraca wszystko, co zmieniło się od `since`.
  */
@@ -152,7 +172,7 @@ app.post('/api/sync', bodyLimit({ maxSize: 50 * 1024 * 1024 }), async (c) => {
 // ---------- frontend (produkcyjnie) ----------
 
 // strona klasy dla uczniów (publiczna) + panel /api/site
-registerSite(app, db, requireUser, { siteHost: (process.env.SITE_HOST ?? '').trim().toLowerCase() });
+registerSite(app, db, requireAdmin, { siteHost: (process.env.SITE_HOST ?? '').trim().toLowerCase() });
 
 app.get('/health', (c) => c.text('ok'));
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));

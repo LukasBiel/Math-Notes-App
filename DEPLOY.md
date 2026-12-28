@@ -20,7 +20,8 @@ Jedna usługa (Dockerfile): serwer Hono serwuje frontend i API `/api/*`, dane w 
    | `DATABASE_URL` | internal URL Postgresa z kroku 1 |
    | `GOOGLE_CLIENT_ID` | Client ID z Google |
    | `ALLOWED_EMAILS` | Twój Gmail (kilka – po przecinku). **Bez tego nikt się nie zaloguje.** |
-4. Deploy. Tabele tworzą się same przy starcie. Health check: `GET /health`.
+   | `ADMIN_EMAILS` | opcjonalnie: kto jest adminem (strona klasy, panel gier). Puste = każdy z `ALLOWED_EMAILS`. **Ustaw na swój Gmail, zanim wpuścisz innych nauczycieli.** |
+4. Deploy. Tabele tworzą się same przy starcie, a zmiany w tabelach (pliki `server/migrations/`) wykonują się same, każda raz. **Przed wdrożeniem nowej migracji: Backup Now** (`BACKUP.md`). Cofnięcie: `npm run migrate:down -- <nazwa>`. Health check: `GET /health`.
 
 ## Lokalnie
 - `npm run dev` → http://localhost:5173 (frontend + API; baza PGlite w `.data/`, nic nie trzeba instalować).

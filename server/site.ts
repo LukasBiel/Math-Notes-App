@@ -79,6 +79,7 @@ interface SectionRow {
 
 interface ClassInfo {
   id: string;
+  owner: string;
   name: string;
   color: string;
   slug: string;
@@ -130,42 +131,63 @@ const esc = (s: string) =>
 export function registerSite(
   app: Hono<any>,
   db: Db,
-  requireUser: MiddlewareHandler,
+  requireAdmin: MiddlewareHandler,
   opts: { siteHost: string },
 ) {
-  /** Klasy z notatnika (nazwa i kolor) – ze zsynchronizowanych rekordów. */
-  async function classes(): Promise<ClassInfo[]> {
-    const { rows } = await db.query<{ id: string; name: string | null; color: string | null }>(
-      `select id, data->>'name' as name, data->>'color' as color from records
-       where tbl = 'classes' and not deleted`,
+  /**
+   * Klasy z notatnika (nazwa i kolor) – ze zsynchronizowanych rekordów; bez ownerId: wszystkich właścicieli.
+   * Adres strony klasy (slug) zapisuje się przy pierwszym użyciu i potem się nie zmienia.
+   */
+  async function classes(ownerId?: string): Promise<ClassInfo[]> {
+    const { rows } = await db.query<{ id: string; user_id: string; name: string | null; color: string | null }>(
+      `select id, user_id, data->>'name' as name, data->>'color' as color from records
+       where tbl = 'classes' and not deleted ${ownerId ? 'and user_id = $1' : ''}`,
+      ownerId ? [ownerId] : [],
     );
     const list = rows
       .filter((r) => r.name)
-      .map((r) => ({ id: r.id, name: r.name!, color: r.color || '#4f7cff', slug: '' }))
+      .map((r) => ({ id: r.id, owner: r.user_id, name: r.name!, color: r.color || '#4f7cff', slug: '' }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-    const used = new Set<string>();
+    const { rows: saved } = await db.query<{ class_id: string; slug: string }>('select class_id, slug from site_classes');
+    const slugs = new Map(saved.map((r) => [r.class_id, r.slug]));
+    const used = new Set(saved.map((r) => r.slug));
     for (const c of list) {
-      let s = slugify(c.name);
-      for (let i = 2; used.has(s); i++) s = `${slugify(c.name)}-${i}`;
-      used.add(s);
+      let s = slugs.get(c.id);
+      if (!s) {
+        const base = slugify(c.name);
+        s = base;
+        for (let i = 2; used.has(s); i++) s = `${base}-${i}`;
+        const { rows: ins } = await db.query<{ slug: string }>(
+          'insert into site_classes (class_id, owner_id, slug) values ($1, $2, $3) on conflict do nothing returning slug',
+          [c.id, c.owner, s],
+        );
+        if (!ins[0]) continue; // równoległe zapytanie zajęło ten adres – następnym razem
+        used.add(s);
+      }
       c.slug = s;
     }
-    return list;
+    return list.filter((c) => c.slug);
   }
 
-  async function sectionFor(classId: string, name: string) {
+  async function sectionFor(owner: string, classId: string, name: string) {
     const n = name.trim() || 'Notes';
     const { rows } = await db.query<SectionRow>(
-      'select * from site_sections where class_id = $1 and lower(name) = lower($2)',
-      [classId, n],
+      'select * from site_sections where owner_id = $1 and class_id = $2 and lower(name) = lower($3)',
+      [owner, classId, n],
     );
     if (rows[0]) return rows[0].id;
     const id = randomUUID();
     const { rows: mx } = await db.query<{ m: number | null }>('select max(position) as m from site_sections where class_id = $1', [classId]);
-    await db.query('insert into site_sections (id, class_id, name, position) values ($1, $2, $3, $4)', [
-      id, classId, n, Number(mx[0]?.m ?? 0) + 1,
+    await db.query('insert into site_sections (id, owner_id, class_id, name, position) values ($1, $2, $3, $4, $5)', [
+      id, owner, classId, n, Number(mx[0]?.m ?? 0) + 1,
     ]);
     return id;
+  }
+
+  /** Czy klasa należy do tego użytkownika (zapisy tylko do własnych klas). */
+  async function ownsClass(owner: string, classId: string) {
+    const { rows } = await db.query("select 1 from records where user_id = $1 and tbl = 'classes' and id = $2", [owner, classId]);
+    return rows.length > 0;
   }
 
   async function nextItemPos(classId: string) {
@@ -180,31 +202,35 @@ export function registerSite(
     return mime ? { buf, mime } : null;
   }
 
-  async function saveFile(name: string, f: { buf: Buffer; mime: string }) {
+  async function saveFile(owner: string, name: string, f: { buf: Buffer; mime: string }) {
     const id = randomUUID();
-    await db.query('insert into site_files (id, name, mime, size, data) values ($1, $2, $3, $4, $5)', [
-      id, name || 'file', f.mime, f.buf.length, f.buf,
+    await db.query('insert into site_files (id, owner_id, name, mime, size, data) values ($1, $2, $3, $4, $5, $6)', [
+      id, owner, name || 'file', f.mime, f.buf.length, f.buf,
     ]);
     return id;
   }
 
   const dropFile = (id: string | null) => (id ? db.query('delete from site_files where id = $1', [id]) : null);
 
-  async function itemById(id: string) {
-    const { rows } = await db.query<ItemRow>(`${ITEM_SELECT} where i.id = $1`, [id]);
+  async function itemById(id: string, owner: string) {
+    const { rows } = await db.query<ItemRow>(`${ITEM_SELECT} where i.id = $1 and i.owner_id = $2`, [id, owner]);
     return rows[0] ? itemJson(rows[0]) : null;
   }
 
-  // ---------- panel (API) ----------
+  /** Zalogowany użytkownik (ustawiony przez requireAdmin). */
+  const me = (c: Context) => (c.get('user') as { id: string }).id;
 
-  app.use('/api/site/*', requireUser);
-  app.use('/api/site', requireUser);
+  // ---------- panel (API) – tylko admin, każdy widzi i zmienia tylko swoje ----------
+
+  app.use('/api/site/*', requireAdmin);
+  app.use('/api/site', requireAdmin);
 
   app.get('/api/site', async (c) => {
+    const uid = me(c);
     const [cls, { rows: sections }, { rows: items }] = await Promise.all([
-      classes(),
-      db.query<SectionRow>('select * from site_sections order by position'),
-      db.query<ItemRow>(`${ITEM_SELECT} order by i.position desc`),
+      classes(uid),
+      db.query<SectionRow>('select * from site_sections where owner_id = $1 order by position', [uid]),
+      db.query<ItemRow>(`${ITEM_SELECT} where i.owner_id = $1 order by i.position desc`, [uid]),
     ]);
     return c.json({
       classes: cls.map((k) => ({ id: k.id, slug: k.slug })),
@@ -213,60 +239,82 @@ export function registerSite(
     });
   });
 
+  /** Ręczna zmiana adresu strony klasy (/site/<slug>). */
+  app.patch('/api/site/classes/:id', async (c) => {
+    const uid = me(c);
+    const classId = c.req.param('id');
+    const { slug } = await c.req.json<{ slug: string }>();
+    const s = slugify(slug ?? '');
+    if (!(await ownsClass(uid, classId))) return c.json({ error: 'Not found' }, 404);
+    await classes(uid); // upewnij się, że klasa ma zapisany adres
+    const { rows: taken } = await db.query('select 1 from site_classes where slug = $1 and class_id <> $2', [s, classId]);
+    if (taken.length) return c.json({ error: `The link "${s}" is already used by another class` }, 409);
+    await db.query('update site_classes set slug = $2 where class_id = $1 and owner_id = $3', [classId, s, uid]);
+    return c.json({ slug: s });
+  });
+
   app.post('/api/site/sections', async (c) => {
     const { classId, name } = await c.req.json<{ classId: string; name: string }>();
     if (!classId || !name?.trim()) return c.json({ error: 'Missing name' }, 400);
-    return c.json({ id: await sectionFor(classId, name) });
+    if (!(await ownsClass(me(c), classId))) return c.json({ error: 'Not found' }, 404);
+    return c.json({ id: await sectionFor(me(c), classId, name) });
   });
 
   app.patch('/api/site/sections/:id', async (c) => {
     const b = await c.req.json<{ name?: string; position?: number }>();
-    if (b.name?.trim()) await db.query('update site_sections set name = $2 where id = $1', [c.req.param('id'), b.name.trim()]);
-    if (typeof b.position === 'number') await db.query('update site_sections set position = $2 where id = $1', [c.req.param('id'), b.position]);
+    const key = [c.req.param('id'), me(c)];
+    if (b.name?.trim()) await db.query('update site_sections set name = $3 where id = $1 and owner_id = $2', [...key, b.name.trim()]);
+    if (typeof b.position === 'number') await db.query('update site_sections set position = $3 where id = $1 and owner_id = $2', [...key, b.position]);
     return c.json({ ok: true });
   });
 
   /** Usunięcie działu: materiały zostają, trafiają do „Other”. */
   app.delete('/api/site/sections/:id', async (c) => {
-    await db.query('update site_items set section_id = null where section_id = $1', [c.req.param('id')]);
-    await db.query('delete from site_sections where id = $1', [c.req.param('id')]);
+    const key = [c.req.param('id'), me(c)];
+    await db.query('update site_items set section_id = null where section_id = $1 and owner_id = $2', key);
+    await db.query('delete from site_sections where id = $1 and owner_id = $2', key);
     return c.json({ ok: true });
   });
 
   /** Link (wideo, gra, strona). */
   app.post('/api/site/items', async (c) => {
+    const uid = me(c);
     const b = await c.req.json<{ classId: string; sectionId?: string | null; kind: string; title: string; url: string }>();
     if (!b.classId || !KINDS.has(b.kind) || !/^https?:\/\//i.test(b.url ?? '')) return c.json({ error: 'Invalid link' }, 400);
+    if (!(await ownsClass(uid, b.classId))) return c.json({ error: 'Not found' }, 404);
     const id = randomUUID();
     await db.query(
-      `insert into site_items (id, class_id, section_id, kind, title, url, position) values ($1, $2, $3, $4, $5, $6, $7)`,
-      [id, b.classId, b.sectionId ?? null, b.kind, b.title?.trim() || b.url, b.url.trim(), await nextItemPos(b.classId)],
+      `insert into site_items (id, owner_id, class_id, section_id, kind, title, url, position) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [id, uid, b.classId, b.sectionId ?? null, b.kind, b.title?.trim() || b.url, b.url.trim(), await nextItemPos(b.classId)],
     );
-    return c.json({ item: await itemById(id) });
+    return c.json({ item: await itemById(id, uid) });
   });
 
   /** Plik (karta pracy, PDF, obrazek…). */
   app.post('/api/site/upload', bodyLimit({ maxSize: MAX_FILE + 1024 * 1024 }), async (c) => {
+    const uid = me(c);
     const form = await c.req.formData();
     const file = form.get('file');
     const classId = String(form.get('classId') ?? '');
     const sectionId = String(form.get('sectionId') ?? '') || null;
     if (!(file instanceof File) || !classId) return c.json({ error: 'Missing file' }, 400);
+    if (!(await ownsClass(uid, classId))) return c.json({ error: 'Not found' }, 404);
     if (file.size > MAX_FILE) return c.json({ error: 'File is too big (max 40 MB)' }, 400);
     const checked = await readChecked(file);
     if (!checked) return c.json({ error: `This file type is not allowed. Allowed: ${ALLOWED_TYPES_TEXT}` }, 400);
-    const fileId = await saveFile(file.name, checked);
+    const fileId = await saveFile(uid, file.name, checked);
     const id = randomUUID();
     const title = String(form.get('title') ?? '').trim() || file.name.replace(/\.[^.]+$/, '');
     await db.query(
-      `insert into site_items (id, class_id, section_id, kind, title, file_id, position) values ($1, $2, $3, 'file', $4, $5, $6)`,
-      [id, classId, sectionId, title, fileId, await nextItemPos(classId)],
+      `insert into site_items (id, owner_id, class_id, section_id, kind, title, file_id, position) values ($1, $2, $3, $4, 'file', $5, $6, $7)`,
+      [id, uid, classId, sectionId, title, fileId, await nextItemPos(classId)],
     );
-    return c.json({ item: await itemById(id) });
+    return c.json({ item: await itemById(id, uid) });
   });
 
   /** Notatka z notatnika: ta sama notatka = ten sam wpis, plik podmieniany. */
   app.post('/api/site/publish-note', bodyLimit({ maxSize: MAX_FILE + 1024 * 1024 }), async (c) => {
+    const uid = me(c);
     const form = await c.req.formData();
     const file = form.get('file');
     const noteId = String(form.get('noteId') ?? '');
@@ -274,12 +322,13 @@ export function registerSite(
     const title = String(form.get('title') ?? '').trim() || 'Notes';
     const section = String(form.get('section') ?? '');
     if (!(file instanceof File) || !noteId || !classId) return c.json({ error: 'Missing data' }, 400);
+    if (!(await ownsClass(uid, classId))) return c.json({ error: 'This class is not on the server yet – wait for sync and try again' }, 404);
     if (file.size > MAX_FILE) return c.json({ error: 'PDF is too big (max 40 MB)' }, 400);
     const checked = await readChecked(file);
     if (checked?.mime !== 'application/pdf') return c.json({ error: 'Not a PDF file' }, 400);
-    const sectionId = await sectionFor(classId, section);
-    const fileId = await saveFile(file.name, checked);
-    const { rows } = await db.query<ItemRow>('select * from site_items where note_id = $1', [noteId]);
+    const sectionId = await sectionFor(uid, classId, section);
+    const fileId = await saveFile(uid, file.name, checked);
+    const { rows } = await db.query<ItemRow>('select * from site_items where note_id = $1 and owner_id = $2', [noteId, uid]);
     let id: string;
     if (rows[0]) {
       id = rows[0].id;
@@ -291,20 +340,21 @@ export function registerSite(
     } else {
       id = randomUUID();
       await db.query(
-        `insert into site_items (id, class_id, section_id, kind, title, file_id, note_id, position)
-         values ($1, $2, $3, 'note', $4, $5, $6, $7)`,
-        [id, classId, sectionId, title, fileId, noteId, await nextItemPos(classId)],
+        `insert into site_items (id, owner_id, class_id, section_id, kind, title, file_id, note_id, position)
+         values ($1, $2, $3, $4, 'note', $5, $6, $7, $8)`,
+        [id, uid, classId, sectionId, title, fileId, noteId, await nextItemPos(classId)],
       );
     }
-    const cls = (await classes()).find((k) => k.id === classId);
-    return c.json({ item: await itemById(id), sectionName: section.trim() || 'Notes', classSlug: cls?.slug ?? null });
+    const cls = (await classes(uid)).find((k) => k.id === classId);
+    return c.json({ item: await itemById(id, uid), sectionName: section.trim() || 'Notes', classSlug: cls?.slug ?? null });
   });
 
   app.patch('/api/site/items/:id', async (c) => {
     const id = c.req.param('id');
     const b = await c.req.json<{ title?: string; sectionId?: string | null; hidden?: boolean; position?: number; kind?: string; url?: string }>();
     const sets: string[] = [];
-    const vals: unknown[] = [id];
+    const uid = me(c);
+    const vals: unknown[] = [id, uid];
     const set = (col: string, v: unknown) => {
       vals.push(v);
       sets.push(`${col} = $${vals.length}`);
@@ -315,12 +365,12 @@ export function registerSite(
     if (typeof b.position === 'number') set('position', b.position);
     if (b.kind && KINDS.has(b.kind)) set('kind', b.kind);
     if (b.url && /^https?:\/\//i.test(b.url)) set('url', b.url.trim());
-    if (sets.length) await db.query(`update site_items set ${sets.join(', ')} where id = $1`, vals);
-    return c.json({ item: await itemById(id) });
+    if (sets.length) await db.query(`update site_items set ${sets.join(', ')} where id = $1 and owner_id = $2`, vals);
+    return c.json({ item: await itemById(id, uid) });
   });
 
   app.delete('/api/site/items/:id', async (c) => {
-    const { rows } = await db.query<ItemRow>('select * from site_items where id = $1', [c.req.param('id')]);
+    const { rows } = await db.query<ItemRow>('select * from site_items where id = $1 and owner_id = $2', [c.req.param('id'), me(c)]);
     if (rows[0]) {
       await db.query('delete from site_items where id = $1', [rows[0].id]);
       await dropFile(rows[0].file_id);

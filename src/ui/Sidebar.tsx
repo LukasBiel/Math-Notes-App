@@ -18,6 +18,7 @@ export function Sidebar() {
   const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
   const searchFocusTick = useUI((s) => s.searchFocusTick);
   const collapsed = useUI((s) => s.collapsed);
+  const isAdmin = useUI((s) => s.user?.role === 'admin');
   const [q, setQ] = useState('');
   const [addingClass, setAddingClass] = useState(false);
   // każde kliknięcie „+” montuje pole od nowa → zawsze dostaje kursor
@@ -164,9 +165,11 @@ export function Sidebar() {
           </>
         )}
       </div>
+      {isAdmin && (
       <button className="site-open-btn" title="The page your students see: published notes, worksheets, videos, games" onClick={() => useUI.setState({ siteOpen: true })}>
         🌐 Class site
       </button>
+      )}
       <Account />
     </aside>
   );

@@ -23,7 +23,8 @@ function ExportForm() {
   const user = useUI((s) => s.user);
   const sitePublish = useUI((s) => s.sitePublish);
   const cls = useLiveQuery(() => (note?.classId ? db.classes.get(note.classId) : undefined), [note?.classId]);
-  const canPublish = !!user && !!cls;
+  // publikacja na stronie klasy – tylko admin
+  const canPublish = user?.role === 'admin' && !!cls;
   const publish = canPublish && !!sitePublish[cls!.id];
   const [section, setSection] = useState<string | null>(null);
   const sectionName = section ?? (note?.topic.trim() || 'Notes');
@@ -140,12 +141,11 @@ function ExportForm() {
           <input type="checkbox" checked={grid} onChange={(e) => useUI.setState({ pdfGrid: e.target.checked })} />
           Grid background
         </label>
-        {cls && (
+        {canPublish && (
           <div className={'publish-row' + (publish ? ' on' : '')}>
-            <label className="check" title={user ? '' : 'Sign in to publish (bottom of the sidebar)'}>
+            <label className="check">
               <input
                 type="checkbox"
-                disabled={!canPublish}
                 checked={publish}
                 onChange={(e) => useUI.setState({ sitePublish: { ...sitePublish, [cls.id]: e.target.checked } })}
               />
@@ -160,7 +160,6 @@ function ExportForm() {
                 </a>
               </>
             )}
-            {!user && <span className="muted-s">– sign in first</span>}
           </div>
         )}
         {error && <p className="error">{error}</p>}

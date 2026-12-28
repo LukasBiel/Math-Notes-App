@@ -53,6 +53,8 @@ export interface SyncUser {
   id: string;
   email: string;
   name: string | null;
+  /** admin = narzędzia tylko dla Łukasza (strona klasy, biblioteka, panel gier) */
+  role?: 'admin' | 'teacher';
 }
 
 export interface SyncStatus {

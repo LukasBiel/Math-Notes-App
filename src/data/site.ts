@@ -49,6 +49,10 @@ export const siteUrl = (slug?: string | null) => `${location.origin}/site${slug 
 
 export const loadSite = () => call<SiteData>('/api/site');
 
+/** Zmiana adresu strony klasy (/site/<slug>); zmiana nazwy klasy adresu nie zmienia. */
+export const setClassSlug = (classId: string, slug: string) =>
+  call<{ slug: string }>('/api/site/classes/' + classId, { method: 'PATCH', json: { slug } });
+
 export const addSection = (classId: string, name: string) =>
   call<{ id: string }>('/api/site/sections', { method: 'POST', json: { classId, name } });
 
