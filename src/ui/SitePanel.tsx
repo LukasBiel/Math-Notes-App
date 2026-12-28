@@ -83,8 +83,20 @@ export function SitePanel() {
   const addFiles = (files: File[]) =>
     run(async () => {
       if (!cid) return;
-      for (const f of files) await uploadFile(f, cid, targetId);
-      toast(`Added ${files.length} file${files.length > 1 ? 's' : ''}`);
+      // jeden zły plik nie zatrzymuje reszty
+      const failed: string[] = [];
+      let lastError = '';
+      for (const f of files) {
+        try {
+          await uploadFile(f, cid, targetId);
+        } catch (e) {
+          failed.push(f.name);
+          lastError = (e as Error).message;
+        }
+      }
+      const ok = files.length - failed.length;
+      if (!failed.length) toast(`Added ${ok} file${ok > 1 ? 's' : ''}`);
+      else toast(`${ok ? `Added ${ok}, skipped` : 'Skipped'} ${failed.join(', ')} – ${lastError}`);
     });
 
   // Ctrl+V gdziekolwiek w panelu: link albo pliki

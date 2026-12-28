@@ -28,6 +28,8 @@ const SYNC_TABLES = new Set(['classes', 'notes', 'docs', 'images']);
 const PULL_BYTES = 8 * 1024 * 1024;
 
 const db = await openDb();
+// wygasłe sesje logowania nie są już potrzebne
+await db.query('delete from sessions where expires_at < now()');
 const google = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 type User = { id: string; email: string; name: string | null };

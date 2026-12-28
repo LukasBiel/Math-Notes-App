@@ -47,9 +47,8 @@ src/
   pdf/          eksport i import PDF
   ui/           okna i przyciski (React)
 DEPLOY.md       wdrożenie
-PLAN.md         pierwszy plan notesu (historyczny)
+docs/archive/   pierwszy plan notesu i stary test tabletu (historyczne)
 MATHDESK_PLAN.md  plan rozbudowy
-etap0-test-tabletu.html  stary test tabletu, niepotrzebny do działania
 ```
 
 Największy plik to `src/engine/board.ts` (~1900 linii): cała obsługa płótna.

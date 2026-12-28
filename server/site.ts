@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { Db } from './db.ts';
+import { ALLOWED_TYPES_TEXT, detectFileType } from './filetype.ts';
 
 export const SITE_SCHEMA = `
 create table if not exists site_sections (
@@ -172,11 +173,17 @@ export function registerSite(
     return Number(rows[0]?.m ?? 0) + 1;
   }
 
-  async function saveFile(file: File) {
-    const id = randomUUID();
+  /** Czyta plik i sprawdza jego typ po zawartości; null = typ niedozwolony. */
+  async function readChecked(file: File) {
     const buf = Buffer.from(await file.arrayBuffer());
+    const mime = detectFileType(buf, file.name);
+    return mime ? { buf, mime } : null;
+  }
+
+  async function saveFile(name: string, f: { buf: Buffer; mime: string }) {
+    const id = randomUUID();
     await db.query('insert into site_files (id, name, mime, size, data) values ($1, $2, $3, $4, $5)', [
-      id, file.name || 'file', file.type || 'application/octet-stream', buf.length, buf,
+      id, name || 'file', f.mime, f.buf.length, f.buf,
     ]);
     return id;
   }
@@ -246,7 +253,9 @@ export function registerSite(
     const sectionId = String(form.get('sectionId') ?? '') || null;
     if (!(file instanceof File) || !classId) return c.json({ error: 'Missing file' }, 400);
     if (file.size > MAX_FILE) return c.json({ error: 'File is too big (max 40 MB)' }, 400);
-    const fileId = await saveFile(file);
+    const checked = await readChecked(file);
+    if (!checked) return c.json({ error: `This file type is not allowed. Allowed: ${ALLOWED_TYPES_TEXT}` }, 400);
+    const fileId = await saveFile(file.name, checked);
     const id = randomUUID();
     const title = String(form.get('title') ?? '').trim() || file.name.replace(/\.[^.]+$/, '');
     await db.query(
@@ -266,8 +275,10 @@ export function registerSite(
     const section = String(form.get('section') ?? '');
     if (!(file instanceof File) || !noteId || !classId) return c.json({ error: 'Missing data' }, 400);
     if (file.size > MAX_FILE) return c.json({ error: 'PDF is too big (max 40 MB)' }, 400);
+    const checked = await readChecked(file);
+    if (checked?.mime !== 'application/pdf') return c.json({ error: 'Not a PDF file' }, 400);
     const sectionId = await sectionFor(classId, section);
-    const fileId = await saveFile(file);
+    const fileId = await saveFile(file.name, checked);
     const { rows } = await db.query<ItemRow>('select * from site_items where note_id = $1', [noteId]);
     let id: string;
     if (rows[0]) {
@@ -372,13 +383,15 @@ export function registerSite(
     );
     const f = rows[0];
     if (!f) return c.text('Not found', 404);
-    const inline = /^(application\/pdf|image\/|video\/|audio\/|text\/plain)/.test(f.mime);
+    // tylko bezpieczne typy otwierają się w przeglądarce; reszta (także stare pliki sprzed sprawdzania typu) – do pobrania
+    const inline = /^(application\/pdf|image\/(png|jpeg|gif|webp)|video\/(mp4|webm))$/.test(f.mime);
     return c.body(Buffer.from(f.data), 200, {
       'Content-Type': f.mime,
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
       // nowa wersja pliku = nowe id, więc można trzymać w pamięci podręcznej
       'Cache-Control': 'public, max-age=31536000, immutable',
       'X-Robots-Tag': 'noindex',
+      'X-Content-Type-Options': 'nosniff',
     });
   });
 
