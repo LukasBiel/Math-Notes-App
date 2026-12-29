@@ -520,7 +520,7 @@ function ItemRow(p: {
   const meta = it.noteId ? 'from notebook' : it.fileName ?? (it.url ?? '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
   return (
     <div
-      className={'site-item' + (it.hidden ? ' hidden' : '') + (over ? ' over' : '')}
+      className={'site-item' + (it.hidden ? ' hidden' : '') + (it.featured ? ' featured' : '') + (over ? ' over' : '')}
       draggable={!edit}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
@@ -589,6 +589,14 @@ function ItemRow(p: {
       <a className="icon-btn" href={href} target="_blank" rel="noopener" title="Open">
         ↗
       </a>
+      <button
+        className={'icon-btn site-star' + (it.featured ? ' on' : '')}
+        title={it.featured ? 'Shown at the top of the class page (Now) – click to remove' : 'Show at the top of the class page (Now)'}
+        aria-pressed={it.featured}
+        onClick={() => p.onChange({ featured: !it.featured })}
+      >
+        {it.featured ? '★' : '☆'}
+      </button>
       <button
         className="icon-btn"
         title={it.hidden ? 'Hidden from students – click to show' : 'Visible to students – click to hide'}

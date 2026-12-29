@@ -64,6 +64,7 @@ interface ItemRow {
   file_id: string | null;
   note_id: string | null;
   hidden: boolean;
+  featured: boolean;
   position: number;
   created_at: Date | string;
   updated_at: Date | string;
@@ -102,6 +103,7 @@ const itemJson = (r: ItemRow) => ({
   fileSize: r.file_size ?? null,
   noteId: r.note_id,
   hidden: r.hidden,
+  featured: !!r.featured,
   position: Number(r.position),
   createdAt: new Date(r.created_at).getTime(),
   updatedAt: new Date(r.updated_at).getTime(),
@@ -353,7 +355,7 @@ export function registerSite(
 
   app.patch('/api/site/items/:id', async (c) => {
     const id = c.req.param('id');
-    const b = await c.req.json<{ title?: string; sectionId?: string | null; hidden?: boolean; position?: number; kind?: string; url?: string }>();
+    const b = await c.req.json<{ title?: string; sectionId?: string | null; hidden?: boolean; featured?: boolean; position?: number; kind?: string; url?: string }>();
     const sets: string[] = [];
     const uid = me(c);
     const vals: unknown[] = [id, uid];
@@ -364,6 +366,7 @@ export function registerSite(
     if (b.title?.trim()) set('title', b.title.trim());
     if (b.sectionId !== undefined) set('section_id', b.sectionId);
     if (typeof b.hidden === 'boolean') set('hidden', b.hidden);
+    if (typeof b.featured === 'boolean') set('featured', b.featured);
     if (typeof b.position === 'number') set('position', b.position);
     if (b.kind && KINDS.has(b.kind)) {
       const { rows } = await db.query<{ kind: string }>('select kind from site_items where id = $1 and owner_id = $2', [id, uid]);
@@ -525,8 +528,8 @@ ${tiles ? `<nav class="classes">${tiles}</nav>` : `<p class="empty">Nothing here
       { name: 'Other', items: items.filter((i) => !i.section_id || !known.has(i.section_id)) },
     ].filter((g) => g.items.length);
 
-    // najnowsze 3 na górze, żeby od razu było widać, co doszło
-    const latest = [...items].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at)).slice(0, 3);
+    // wyróżnione przez nauczyciela: na górze, w kolejności jak w działach
+    const featured = items.filter((i) => i.featured);
     const week = Date.now() - 7 * 864e5;
     const newIds = new Set(items.filter((i) => +new Date(i.updated_at) > week).map((i) => i.id));
 
@@ -538,8 +541,8 @@ ${tiles ? `<nav class="classes">${tiles}</nav>` : `<p class="empty">Nothing here
 ${
   groups.length
     ? `${
-        items.length > 4
-          ? `<section class="latest"><h2>Latest</h2><ul class="items">${latest.map((i) => itemHtml(i, base, newIds)).join('')}</ul></section>`
+        featured.length
+          ? `<section class="focus"><h2>⭐ Now</h2><ul class="items">${featured.map((i) => itemHtml(i, base, newIds)).join('')}</ul></section>`
           : ''
       }
 ${
@@ -586,7 +589,7 @@ function itemHtml(i: ItemRow, base: string, newIds: Set<string>) {
   const fresh = newIds.has(i.id) ? '<span class="new">new</span>' : '';
   return `<li><a class="item kind-${esc(i.kind)}" href="${esc(href)}" target="_blank" rel="noopener">
 ${yt ? `<img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg">` : `<span class="ic">${icon}</span>`}
-<span class="txt"><span class="t">${esc(i.title)}${fresh}</span><span class="m">${esc(meta)} · ${fmtDate(i.updated_at)}</span></span>
+<span class="txt"><span class="t">${i.featured ? '<span class="star" title="Now">⭐</span>' : ''}${esc(i.title)}${fresh}</span><span class="m">${esc(meta)} · ${fmtDate(i.updated_at)}</span></span>
 </a></li>`;
 }
 
@@ -644,9 +647,13 @@ a{color:inherit}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 4px}
 .toc a{padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);text-decoration:none;font-size:14px}
 .toc a span{color:var(--muted);margin-left:2px}
-.sec,.latest{margin-top:26px;scroll-margin-top:12px}
+.sec{margin-top:26px;scroll-margin-top:12px}
+.focus{margin-top:22px;padding:14px 14px 16px;border-radius:16px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 8%,#fff)}
+.focus h2{color:var(--c);font-size:17px}
+.focus .item{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.focus .star{display:none}
+.star{margin-right:6px;font-size:13px;vertical-align:1px}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px}
-.latest h2{color:var(--c)}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none;min-height:64px}
 .item:hover{border-color:var(--c)}
