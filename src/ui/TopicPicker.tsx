@@ -2,8 +2,8 @@
  * Wybór tematu z listy (Settings → Topics), z wyszukiwaniem.
  * Enter wybiera podświetlony temat; tekst spoza listy można od razu dodać jako nowy temat.
  */
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { addTopic, nameOf, useTopics } from '../data/catalog';
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { addTopic, AREAS, nameOf, useTopics } from '../data/catalog';
 import type { Topic } from '../data/db';
 import { useUI } from './store';
 
@@ -48,9 +48,19 @@ export const TopicPicker = forwardRef<TopicPickerHandle, Props>(function TopicPi
 
   const visible = topics.filter((t) => !t.hidden);
   let list: Topic[];
+  let recentCount = 0;
+  const menu = useRef<HTMLDivElement>(null);
+  // strzałki: podświetlony temat zawsze widoczny w przewijanej liście
+  useEffect(() => {
+    menu.current?.querySelector('.topic-opt.hi')?.scrollIntoView({ block: 'nearest' });
+  }, [hi]);
   if (!query) {
     const recent = recentIds.map((id) => visible.find((t) => t.id === id)).filter(Boolean) as Topic[];
-    list = [...recent, ...visible.filter((t) => !recentIds.includes(t.id))];
+    // pusta wyszukiwarka: ostatnio używane, potem WSZYSTKIE tematy pogrupowane według działów
+    const area = (t: Topic) => AREAS.findIndex((a) => a.id === t.area);
+    const rest = visible.filter((t) => !recentIds.includes(t.id)).sort((a, b) => area(a) - area(b) || a.sortOrder - b.sortOrder);
+    list = [...recent, ...rest];
+    recentCount = recent.length;
   } else {
     const score = (t: Topic) => {
       const names = [norm(t.nameEn), norm(t.namePl)];
@@ -61,7 +71,7 @@ export const TopicPicker = forwardRef<TopicPickerHandle, Props>(function TopicPi
     };
     list = visible.filter((t) => score(t) < 9).sort((a, b) => score(a) - score(b));
   }
-  list = list.slice(0, 8);
+  if (query) list = list.slice(0, 12);
   const exact = query && visible.some((t) => norm(t.nameEn) === query || norm(t.namePl) === query);
   const canAdd = !!query && !exact;
   const options = list.length + (canAdd ? 1 : 0);
@@ -85,6 +95,8 @@ export const TopicPicker = forwardRef<TopicPickerHandle, Props>(function TopicPi
       <input
         ref={input}
         className="topic-input"
+        spellCheck={false}
+        autoComplete="off"
         placeholder={placeholder}
         value={typing ? q : shown}
         onFocus={(e) => {
@@ -124,12 +136,17 @@ export const TopicPicker = forwardRef<TopicPickerHandle, Props>(function TopicPi
         }}
       />
       {typing && options > 0 && (
-        <div className="topic-menu" onPointerDown={(e) => e.preventDefault()}>
+        <div ref={menu} className="topic-menu" onPointerDown={(e) => e.preventDefault()}>
           {list.map((t, i) => (
-            <button key={t.id} className={'topic-opt' + (i === hi ? ' hi' : '') + (t.id === value.topicId ? ' on' : '')} onClick={() => choose(i)}>
+            <Fragment key={t.id}>
+            {!query && i === 0 && recentCount > 0 && <div className="topic-group">Recent</div>}
+            {!query && i >= recentCount && (i === recentCount || list[i - 1].area !== t.area) && (
+              <div className="topic-group">{(() => { const a = AREAS.find((x) => x.id === t.area); return a ? a[lang] : ''; })()}</div>
+            )}
+            <button className={'topic-opt' + (i === hi ? ' hi' : '') + (t.id === value.topicId ? ' on' : '')} onClick={() => choose(i)}>
               {nameOf(t, lang)}
-              {recentIds.includes(t.id) && !query && <span className="topic-recent">recent</span>}
             </button>
+            </Fragment>
           ))}
           {canAdd && (
             <button className={'topic-opt add' + (hi === list.length ? ' hi' : '')} onClick={() => choose(list.length)}>

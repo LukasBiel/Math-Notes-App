@@ -56,19 +56,6 @@ function LessonPicker({ notes, classes, topics, levels }: Data) {
     <div className="page-inner">
       <h1>{t('lesson.title')}</h1>
 
-      {recentOk.length > 0 && (
-        <div className="lesson-recent">
-          {recentOk.map((k) => (
-            <button key={k.topicId + k.levelId} className="lesson-card" onClick={() => goLesson(k)}>
-              <b>{nameOf(topics.find((x) => x.id === k.topicId)!, lang)}</b>
-              <span>
-                {nameOf(levels.find((l) => l.id === k.levelId)!, lang)} · {t('lesson.notesCount', { n: count(k) })}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="lesson-pick">
         <div className="field">
           <label>{t('lesson.topic')}</label>
@@ -118,6 +105,34 @@ function LessonPicker({ notes, classes, topics, levels }: Data) {
           {t('lesson.open')}
         </button>
       </div>
+
+      {recentOk.length > 0 && (
+        <div className="lesson-recent-box">
+          <div className="lesson-recent-head">
+            <h2>{t('lesson.recent')}</h2>
+            <span className="muted-s">{t('lesson.recent.help')}</span>
+          </div>
+          <div className="lesson-recent">
+            {recentOk.map((k) => (
+              <div key={k.topicId + k.levelId} className="lesson-card">
+                <button className="lesson-card-open" onClick={() => goLesson(k)}>
+                  <b>{nameOf(topics.find((x) => x.id === k.topicId)!, lang)}</b>
+                  <span>
+                    {nameOf(levels.find((l) => l.id === k.levelId)!, lang)} · {t('lesson.notesCount', { n: count(k) })}
+                  </span>
+                </button>
+                <button
+                  className="lesson-card-x"
+                  title={t('lesson.recent.remove')}
+                  onClick={() => useUI.setState({ recentLessons: recent.filter((r) => r !== k) })}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -154,7 +169,11 @@ function LessonView({ lesson, notes, classes, topics, levels }: Data & { lesson:
     <div className="page-inner lesson">
       <div className="lesson-head">
         <div className="lesson-title">
-          <h1>{nameOf(topic, lang)}</h1>
+          <TopicPicker
+            className="lesson-topic"
+            value={{ topicId: topic.id, text: topic.nameEn }}
+            onChange={(v) => v.topicId && v.topicId !== topic.id && goLesson({ topicId: v.topicId, levelId: level.id })}
+          />
           <select value={level.id} onChange={(e) => goLesson({ topicId: topic.id, levelId: e.target.value })} title={t('lesson.year')}>
             {levels.filter((l) => !l.hidden || l.id === level.id).map((l) => (
               <option key={l.id} value={l.id}>
@@ -163,7 +182,7 @@ function LessonView({ lesson, notes, classes, topics, levels }: Data & { lesson:
             ))}
           </select>
           <button className="link-btn" onClick={() => goLesson(null)}>
-            {t('lesson.change')}
+            {t('lesson.recentLink')}
           </button>
         </div>
         <button className="primary" onClick={newNote}>

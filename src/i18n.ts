@@ -57,7 +57,6 @@ const en = {
   'lesson.fromClass': 'or from a class:',
   'lesson.open': 'Open',
   'lesson.notesCount': '{n} notes',
-  'lesson.change': 'Change topic',
   'lesson.newNote': 'New note',
   'lesson.games': 'Games',
   'lesson.myNotes': 'My notes',
@@ -147,7 +146,7 @@ const en = {
   'games.ed.access': 'Access',
   'games.ed.deleteVariant': 'Delete variant',
   'games.ed.deleteVariantConfirm': 'Delete this variant and its files?',
-  'games.ed.addTopic': 'topic',
+  'games.ed.addTopic': 'topic tag',
   'games.ed.difficulty': 'Difficulty',
   'games.ed.files': 'Files',
   'games.ed.uploadTo': 'New files go to',
@@ -179,6 +178,10 @@ const en = {
   'lesson.games.signIn': 'Sign in to see games for this topic.',
   'lesson.games.browse': 'All games',
   'lesson.games.details': 'Details',
+  'lesson.recent': 'Recently opened',
+  'lesson.recent.help': 'Shortcuts only – nothing is created or saved here. Remove with ×.',
+  'lesson.recent.remove': 'Remove from this list',
+  'lesson.recentLink': 'Recently opened',
 } as const;
 
 export type TKey = keyof typeof en;
@@ -234,7 +237,6 @@ const pl: Partial<Record<TKey, string>> = {
   'lesson.fromClass': 'albo z klasy:',
   'lesson.open': 'Otwórz',
   'lesson.notesCount': 'notatki: {n}',
-  'lesson.change': 'Zmień temat',
   'lesson.newNote': 'Nowa notatka',
   'lesson.games': 'Gry',
   'lesson.myNotes': 'Moje notatki',
@@ -324,7 +326,7 @@ const pl: Partial<Record<TKey, string>> = {
   'games.ed.access': 'Dostęp',
   'games.ed.deleteVariant': 'Usuń wariant',
   'games.ed.deleteVariantConfirm': 'Usunąć ten wariant i jego pliki?',
-  'games.ed.addTopic': 'temat',
+  'games.ed.addTopic': 'temat (tag)',
   'games.ed.difficulty': 'Trudność',
   'games.ed.files': 'Pliki',
   'games.ed.uploadTo': 'Nowe pliki trafią do',
@@ -356,6 +358,10 @@ const pl: Partial<Record<TKey, string>> = {
   'lesson.games.signIn': 'Zaloguj się, żeby zobaczyć gry do tego tematu.',
   'lesson.games.browse': 'Wszystkie gry',
   'lesson.games.details': 'Szczegóły',
+  'lesson.recent': 'Ostatnio otwierane',
+  'lesson.recent.help': 'To tylko skróty – nic się tu nie tworzy ani nie zapisuje. Usuń krzyżykiem.',
+  'lesson.recent.remove': 'Usuń z tej listy',
+  'lesson.recentLink': 'Ostatnio otwierane',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, pl };
