@@ -1,5 +1,7 @@
 /** Strona klasy (publiczna) – API panelu. Działa tylko po zalogowaniu (treść jest na serwerze). */
 
+import { call } from './api';
+
 export type SiteKind = 'note' | 'file' | 'video' | 'game' | 'link';
 
 export interface SiteSection {
@@ -32,18 +34,6 @@ export interface SiteData {
   items: SiteItem[];
 }
 
-async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, ...rest } = init;
-  const res = await fetch(path, {
-    credentials: 'same-origin',
-    ...rest,
-    headers: json !== undefined ? { 'content-type': 'application/json' } : rest.headers,
-    body: json !== undefined ? JSON.stringify(json) : rest.body,
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || (res.status === 401 ? 'Sign in first' : res.statusText || 'Server error'));
-  return body as T;
-}
 
 export const siteUrl = (slug?: string | null) => `${location.origin}/site${slug ? '/' + slug : ''}`;
 

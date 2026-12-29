@@ -15,7 +15,8 @@ import { SitePanel } from './SitePanel';
 import { useUI } from './store';
 import { goTab } from './nav';
 import { TabBar } from './TabBar';
-import { AdminOnly, GamesPage } from './Pages';
+import { AdminOnly } from './Pages';
+import { GamePlayer, GamesPage } from './GamesPage';
 import { LessonPage } from './LessonPage';
 import { SettingsPage } from './SettingsPage';
 import { TidyPage } from './TidyPage';
@@ -87,6 +88,7 @@ export function App() {
       <ContextMenu />
       <Toast />
       <TopicDatalist />
+      <GamePlayer />
     </div>
   );
 }

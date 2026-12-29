@@ -93,3 +93,9 @@ Codzienne kopie leżą na tym samym serwerze co baza. Chronią przed błędem, n
 | B14 | Zmiana klasy notatki = nowy Year i rok szkolny z tej klasy | plan: zapis „przy tworzeniu lub zmianie klasy” |
 | B15 | Tryb lekcji: temat i Year w adresie strony (działa Wstecz i zakładka w przeglądarce); zakładka Lesson wraca do ostatniej lekcji; Year na start z ostatniej lekcji albo ostatniej klasy; wybór tematu przy wybranym Year od razu otwiera lekcję | mniej kliknięć |
 | B16 | „Skopiuj jako nową” pyta o klasę; kopia dostaje Year i rok szkolny tej klasy, stara notatka zostaje bez zmian. Notatki z innych Years tego tematu są pod spodem, najbliższy Year najpierw | plan 5.2 |
+| B17 | Pliki gier online (/play/…) są dostępne bez logowania. Ramka odizolowana nie wysyła ciasteczek, więc gra z kilku plików (Interpolate) nie wczytałaby się po sprawdzeniu logowania. Prawdziwa blokada (podpisane linki) w Etapie 7 | gry i tak działają tylko w izolacji; kod gier to nie dane |
+| B18 | Pliki gier do druku są w bazie, tak jak pliki strony klasy (kopia bazy obejmuje też je), limit 40 MB na plik | spójnie z obecnym rozwiązaniem; przeniesienie plików poza bazę to osobna decyzja |
+| B19 | Nowa gra (online i do druku) jest ukryta przed innymi nauczycielami, dopóki admin nie zaznaczy „Visible to other teachers” | plan 6.7: publikacja ręcznie |
+| B20 | `canAccess` w `server/access.ts`: admin wszystko; reszta według dostępu wariantu (Free/Pro); do czasu subskrypcji każdy ma plan Pro. Nowe warianty mają dostęp Pro | plan 6.1 |
+| B21 | Tematy, Years, czas i hałas gier online w `game.json` wpisało AI na podstawie opisów gier – do sprawdzenia przez Łukasza w panelu gry | AI nie zna gier z lekcji |
+| B22 | Rola i język wgrywanego pliku są zgadywane z nazwy (np. „key”, „klucz” → klucz odpowiedzi; „-en” → EN); można zmienić | mniej klikania przy wielu plikach |

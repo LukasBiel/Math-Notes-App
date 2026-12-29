@@ -108,6 +108,10 @@ interface UIState {
   tab: Tab;
   /** otwarta lekcja (z adresu strony); null = ekran wyboru */
   lesson: LessonKey | null;
+  /** otwarta podstrona gry (/games/<slug>); null = katalog */
+  gameSlug: string | null;
+  /** gra online otwarta w oknie (odizolowana ramka) */
+  playing: { url: string; title: string } | null;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -156,6 +160,8 @@ export const useUI = create<UIState>()(
       recentLessons: [],
       tab: 'notes',
       lesson: null,
+      gameSlug: null,
+      playing: null,
 
       zoom: 1,
       canUndo: false,

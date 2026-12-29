@@ -62,7 +62,8 @@ export function Account() {
   );
 }
 
-function SignIn() {
+/** Logowanie (Google, lokalnie także bez Google). hint = zdanie nad przyciskiem. */
+export function SignIn({ hint = 'Sign in to sync notes between computers' }: { hint?: string }) {
   const [config, setConfig] = useState<ServerConfig | null | undefined>(undefined);
   const [error, setError] = useState('');
   const btn = useRef<HTMLDivElement>(null);
@@ -94,7 +95,7 @@ function SignIn() {
         <span className="sync-state offline">Server unreachable – notes are saved on this computer.</span>
       ) : (
         <>
-          <span className="sync-hint">Sign in to sync notes between computers</span>
+          <span className="sync-hint">{hint}</span>
           {config.googleClientId && <div ref={btn} />}
           {config.devLogin && (
             <button className="link-btn" onClick={() => signInDev().catch((e: Error) => setError(e.message))}>

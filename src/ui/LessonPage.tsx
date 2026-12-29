@@ -10,6 +10,7 @@ import { copyNoteAsNew, kindInfo, openNote, shortDate, sortClasses } from '../da
 import { useT } from '../i18n';
 import { goLesson, goTab } from './nav';
 import { openMenu, useUI, type LessonKey } from './store';
+import { LessonGames } from './LessonGames';
 import { TopicPicker, type TopicPickerHandle, type TopicValue } from './TopicPicker';
 
 function useData() {
@@ -170,10 +171,7 @@ function LessonView({ lesson, notes, classes, topics, levels }: Data & { lesson:
         </button>
       </div>
 
-      <section className="lesson-sec">
-        <h2>🎲 {t('lesson.games')}</h2>
-        <p className="muted">{t('lesson.games.soon')}</p>
-      </section>
+      <LessonGames topicId={topic.id} levelId={level.id} relatedIds={topic.relatedIds} />
 
       <section className="lesson-sec">
         <h2>📝 {t('lesson.myNotes')}</h2>

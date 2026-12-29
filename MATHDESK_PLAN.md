@@ -465,14 +465,14 @@ Planowany podział, do sprawdzenia później:
 
 ### Etap 3. Katalog gier (główny produkt)
 
-- [ ] Gry online z `number_line` i `math_graph` skopiowane do `games/<id>/` z plikami `game.json` (robi AI)
-- [ ] Zakładka Games: kafelki i filtry
-- [ ] Podstrona gry: podgląd, nagranie z zasadami, warianty na poziomy, pliki do pobrania (ZIP i pojedynczo)
-- [ ] Przycisk Play: gra online w odizolowanej ramce
-- [ ] Panel gier dla admina: dodawanie gier do druku, wariantów i plików (przeciąganie z dysku)
-- [ ] Lista kontrolna gotowości przy grze do druku
-- [ ] Sekcja Games w trybie lekcji, z propozycjami według tematu i poziomu wariantu
-- [ ] Dziennik testów
+- [x] Gry online z `number_line` i `math_graph` skopiowane do `games/<id>/` z plikami `game.json` (robi AI)
+- [x] Zakładka Games: kafelki i filtry
+- [x] Podstrona gry: podgląd, nagranie z zasadami, warianty na poziomy, pliki do pobrania (ZIP i pojedynczo)
+- [x] Przycisk Play: gra online w odizolowanej ramce
+- [x] Panel gier dla admina: dodawanie gier do druku, wariantów i plików (przeciąganie z dysku)
+- [x] Lista kontrolna gotowości przy grze do druku
+- [x] Sekcja Games w trybie lekcji, z propozycjami według tematu i poziomu wariantu
+- [x] Dziennik testów
 
 **Gotowe, gdy:** gry online uruchamiają się jednym kliknięciem, Łukasz sam dodał przez panel jedną grę do druku z plikami, a w trybie lekcji widać pasujące gry.
 

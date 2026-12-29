@@ -1569,3 +1569,111 @@ button.primary.small { padding: 5px 12px; font-size: 13px; }
 .lesson-related { margin-top: 26px; }
 .lesson-related summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 .lesson-count { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); font-size: 11px; }
+
+/* ---------- gry ---------- */
+.page-inner.wide { max-width: 1040px; }
+/* zwykłe przyciski na stronach (bez własnej klasy) i linki wyglądające jak przycisk */
+.page button:not([class]), .page button.small:not(.primary), .page .button {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 500;
+}
+.page button.small:not(.primary), .page .button.small { height: 28px; font-size: 13px; }
+.page .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.page button:not([class]):hover, .page button.small:not(.primary):hover, .page .button:not(.primary):hover { border-color: var(--accent); }
+.primary.big { height: 44px; padding: 0 22px; font-size: 17px; }
+.badge.gray { background: #eef0f4; color: var(--muted); }
+.badge.amber { background: #fff3d6; color: #9a6400; }
+.games-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.games-head h1 { margin: 0 !important; }
+.games-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.games-filters select, .ed-card select, .ed-card input, .ed-card textarea, .test-form input, .test-form select, .test-form textarea {
+  height: 32px; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: #fff; font: inherit; max-width: 100%;
+}
+.ed-card textarea, .test-form textarea { height: auto; padding: 6px 8px; resize: vertical; }
+.games-filters .chips { margin: 0; }
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.game-tile {
+  display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; font: inherit;
+}
+.game-tile:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(20, 40, 80, 0.08); }
+.game-thumb { aspect-ratio: 16 / 10; display: grid; place-items: center; background: #eef3fc; font-size: 44px; overflow: hidden; }
+.game-thumb.print { background: #f6f0e6; }
+.game-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.game-tile-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.game-badges { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.games-signin { max-width: 360px; margin: 12vh auto; }
+.games-signin .account { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+
+.game-detail .back { margin-bottom: 10px; padding-left: 0; font-size: 14px; }
+.game-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.game-detail-head h1 { margin: 0 0 4px !important; }
+.game-actions { display: flex; gap: 8px; align-items: center; }
+.game-summary { font-size: 16px; line-height: 1.5; max-width: 720px; }
+.game-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 480px)); gap: 12px; margin: 14px 0; }
+.game-media iframe, .game-media video, .game-media img { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; object-fit: contain; }
+.game-media img { background: #fff; border: 1px solid var(--line); }
+.game-variants { margin: 16px 0 8px; }
+.variant-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink); font-size: 14px; margin: 8px 0; }
+.game-files { margin-top: 22px; }
+.game-files-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.game-files-head h2 { font-size: 16px; margin: 0; }
+.game-file .role { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #eef0f4; white-space: nowrap; }
+.game-file.key, .file-ed.key { border-color: #f0b44a; background: #fffaf0; }
+.game-file .role-key { background: #ffe3a8; color: #7a4a00; }
+.game-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.game-file-links { display: flex; gap: 4px; }
+
+.player { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: #111; }
+.player-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+.player-bar b { flex: 1; }
+.player-bar button:not(.primary) { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.player iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* panel gier */
+.game-editor { display: grid; gap: 14px; margin-top: 8px; }
+.ed-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.ed-card h2 { font-size: 15px; margin: 0 0 8px; }
+.ed-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ed-head h2 { margin: 0; flex: 1; }
+.ed-grid { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.ed-grid label { font-weight: 600; font-size: 13px; color: var(--muted); }
+.ed-slug { display: flex; align-items: center; gap: 2px; color: var(--muted); }
+.ed-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; cursor: pointer; }
+.ed-check input { height: auto !important; }
+.ready-list { display: grid; gap: 3px; margin-top: 6px; }
+.ready-item { color: #b4452f; }
+.ready-item.ok { color: #1f8a4c; }
+.ready-item.optional:not(.ok) { color: var(--muted); }
+.variant-ed { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 8px; }
+.variant-ed-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.variant-ed-row > input { flex: 1; min-width: 200px; }
+.variant-ed-row label { display: flex; align-items: center; gap: 4px; }
+.variant-ed-row label input { width: 70px; }
+.variant-topics { align-items: center; }
+.variant-topics .chip { display: inline-flex; align-items: center; gap: 4px; }
+.chip-x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; font-size: 14px; opacity: 0.8; }
+.variant-topic-add { width: 200px; }
+.variant-topic-add .topic-input { height: 30px; border: 1px dashed var(--line); border-radius: 999px; padding: 0 12px; width: 100%; }
+.files-ed.over { border-color: var(--accent); background: var(--accent-bg); }
+.file-ed { grid-template-columns: minmax(0, 1fr) auto auto; }
+.file-ed-selects { display: flex; gap: 6px; }
+.file-ed-selects select { height: 28px !important; font-size: 13px; }
+.danger-btn { justify-self: start; border: 1px solid #e5b4ab; color: #b4452f; background: #fff; border-radius: 8px; height: 32px; padding: 0 12px; cursor: pointer; }
+.test-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; padding: 12px; background: var(--panel); border-radius: 10px; }
+.test-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.test-form .wide { grid-column: 1 / -1; }
+.test-form .chips { align-items: center; }
+.test-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.test-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.test-row p { margin: 4px 0; font-size: 14px; }
+.test-row-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.test-row-head .link-btn { margin-left: auto; }
+
+/* gry w trybie lekcji */
+.lesson-sec-head { display: flex; align-items: center; justify-content: space-between; }
+.lesson-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.lesson-game { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.lesson-game-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lesson-game .variant-facts { font-size: 13px; margin: 2px 0; }
+.lesson-game-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
