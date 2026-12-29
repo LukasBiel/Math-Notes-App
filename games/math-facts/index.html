@@ -227,23 +227,32 @@ window.addEventListener('error', function (e) {
   /* ---------- question categories ---------- */
   // each generator returns { key, kind: 'typed'|'choice'|'yesno', q (html), small?, fig?, unit?, ans, want?, options?, reveal (html) }
   const CATS = {
-    times: { name: 'Times tables', gen: genTimes },
+    times: { name: 'Times tables', gen: genTimes, weight: 1.5 },
     powers: { name: 'Powers', gen: genPowers },
     roots: { name: 'Square roots', gen: genRoots },
     fdp: { name: 'Fractions, decimals, %', gen: genFdp },
     divisibility: { name: 'Divisibility', gen: genDiv },
-    pythagoras: { name: 'Pythagorean triples', gen: genPyth },
+    pythagoras: { name: 'Pythagorean triples', gen: genPyth, weight: 0.6 },
     area: { name: 'Areas', gen: genArea },
-    formulas: { name: 'Square & equilateral triangle', gen: genFormulas },
-    units: { name: 'Units', gen: genUnits },
+    formulas: { name: 'Square & equilateral triangle', gen: genFormulas, weight: 0.6 },
+    units: { name: 'Units', gen: genUnits, weight: 0.6 },
   };
 
   function genTimes() {
     const max = has('times-12') ? 12 : 10;
-    let a = rot('times', range(2, max)), b = rint(2, max);
+    // plain: 7 × 8 · zeros: 30 × 7, 40 × 60, 300 × 5 · big: one factor over 10 when the other is 2 or 5 (2 × 36, 5 × 18)
+    const form = rot('times.form', ['plain', 'zeros', 'big'], [3, 2, 1.5]);
+    let a, b;
+    if (form === 'big') { b = rot('times.big', [2, 5]); a = rint(11, 49); if (a % 10 === 0) a++; }
+    else {
+      a = rot('times', range(2, max)); b = rint(2, max);
+      if (form === 'zeros') { const z = wpick({ one: 6, both: 2.5, hundred: 1.5 }); a *= z === 'hundred' ? 100 : 10; if (z === 'both') b *= 10; }
+    }
     if (coin()) [a, b] = [b, a];
-    if (coin(0.35)) { const m = rint(0, 2); if (m !== 1) a = -a; if (m !== 0) b = -b; }
+    if (coin(form === 'plain' ? 0.35 : 0.2)) { const m = rint(0, 2); if (m !== 1) a = -a; if (m !== 0) b = -b; }
     if (coin(0.7)) return { key: `t${a}x${b}`, kind: 'typed', q: `${num(a)} × ${par(b)}`, ans: a * b, reveal: `${num(a)} × ${par(b)} = <b>${num(a * b)}</b>` };
+    // in the "big" form always divide by the 2 or the 5 (that is the trick)
+    if (form === 'big' && Math.abs(a) > 10) [a, b] = [b, a];
     return { key: `t${a * b}/${a}`, kind: 'typed', q: `${num(a * b)} ÷ ${par(a)}`, ans: b, reveal: `${num(a * b)} ÷ ${par(a)} = <b>${num(b)}</b>` };
   }
 
@@ -411,12 +420,12 @@ window.addEventListener('error', function (e) {
   let active = Object.keys(CATS);
   { const want = listParam('topics').filter(s => CATS[s]); if (want.length) active = want; }
 
-  /* ---------- rotation: categories seen less often come up more ---------- */
+  /* ---------- rotation: categories seen less often come up more (weight / (1 + times asked)²) ---------- */
   function nextQuestion() {
     const w = {};
     for (const c of active) {
       const n = G.count[c] || 0;
-      w[c] = (c === G.lastCat && active.length > 1) ? 0 : 1 / ((1 + n) * (1 + n));
+      w[c] = (c === G.lastCat && active.length > 1) ? 0 : (CATS[c].weight || 1) / ((1 + n) * (1 + n));
     }
     const cat = wpick(w);
     let q, tries = 0;
