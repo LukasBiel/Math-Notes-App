@@ -8,6 +8,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { OAuth2Client } from 'google-auth-library';
 import { openDb } from './db.ts';
 import { registerSite } from './site.ts';
+import { registerGames, seedOnlineGames } from './games.ts';
 
 // lokalnie: zmienne z pliku .env (na produkcji ustawia je Coolify)
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -38,6 +39,8 @@ const PULL_BYTES = 8 * 1024 * 1024;
 const db = await openDb();
 // wygasłe sesje logowania nie są już potrzebne
 await db.query('delete from sessions where expires_at < now()');
+// nowe gry online z folderu games/ trafiają do katalogu
+await seedOnlineGames(db);
 const google = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 type Role = 'admin' | 'teacher';
@@ -172,6 +175,9 @@ app.post('/api/sync', bodyLimit({ maxSize: 50 * 1024 * 1024 }), async (c) => {
 // ---------- frontend (produkcyjnie) ----------
 
 // strona klasy dla uczniów (publiczna) + panel /api/site
+// katalog gier + panel gier
+registerGames(app, db, requireUser, requireAdmin);
+
 registerSite(app, db, requireAdmin, { siteHost: (process.env.SITE_HOST ?? '').trim().toLowerCase() });
 
 // gry online z folderu games/ (/play/<id>/…): zawsze odizolowane – bez dostępu do aplikacji, ciasteczek i notatek
