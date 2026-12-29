@@ -592,8 +592,7 @@ const ICONS: Record<string, string> = {
 };
 
 const CSS = `
-:root{--ink:#1d2433;--muted:#6b7385;--line:#e2e6ee;--bg:#f5f7fb;--card:#fff;--c:#1f5fd1;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--ink:#e6e9f0;--muted:#9aa3b5;--line:#2c3342;--bg:#151922;--card:#1d2230}}
+:root{--ink:#1d2433;--muted:#6b7385;--line:#e2e6ee;--bg:#f5f7fb;--card:#fff;--c:#1f5fd1;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
 a{color:inherit}
@@ -620,6 +619,8 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .item:hover{border-color:var(--c)}
 .ic{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c)}
 .kind-video .ic{color:#d1302f;background:#d1302f1f}.kind-game .ic{color:#1f9d55;background:#1f9d551f}.kind-file .ic{color:#e07b00;background:#e07b001f}
+.kind-note .ic{color:#4f46e5;background:#4f46e51a}
+.kind-note{border-left:4px solid #4f46e5;background:#f7f7ff}.kind-file{border-left:4px solid #e07b00}
 .thumb{flex:none;width:96px;height:54px;border-radius:8px;object-fit:cover;background:var(--line)}
 .txt{display:flex;flex-direction:column;min-width:0}
 .t{font-weight:600;overflow-wrap:anywhere}
