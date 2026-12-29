@@ -1,0 +1,27 @@
+{
+  "id": "quadrilaterals",
+  "title": {
+    "en": "Quadrilateral Lab",
+    "pl": "Quadrilateral Lab"
+  },
+  "summary": {
+    "en": "Three corners of a square, rectangle, parallelogram, rhombus, kite or isosceles trapezium are on the grid. Tap where the fourth corner goes, then work out the area (calculator included). Three levels: Easy, Medium, Hard.",
+    "pl": "Trzy wierzchołki kwadratu, prostokąta, równoległoboku, rombu, deltoidu albo trapezu równoramiennego są na kratce. Klikasz, gdzie jest czwarty wierzchołek, a potem liczysz pole (z kalkulatorem). Trzy poziomy: Easy, Medium, Hard."
+  },
+  "language": "en",
+  "topics": [
+    "triangles-quadrilaterals",
+    "area-perimeter",
+    "coordinates"
+  ],
+  "levels": [
+    "year-7",
+    "year-8",
+    "year-9"
+  ],
+  "duration_min": 15,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}

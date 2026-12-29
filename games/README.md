@@ -15,4 +15,5 @@ Skąd są pliki (kopie z 29.12.2026, bez zmian w kodzie gier):
 | `solver` | `number_line/solver.html` |
 | `triangles` | `number_line/triangles.html` |
 | `through-the-stars` | repo `line-graphs` (GitHub Pages: lukasbiel.github.io/line-graphs), `index.html` z 29.12.2026 |
+| `quadrilaterals` | nowa gra (Quadrilateral Lab), zrobiona 29.12.2026 na wzór Triangle Lab |
 | `interpolate` | `math_graph/` (repo `interpolate`): `index.html`, `engine.js`, `keyboard.js`, `levels.js`, `scoring_data.js` (wersja z dysku, nowsza niż w gicie), `sketch.js`, `style.css` |

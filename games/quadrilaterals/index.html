@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quadrilateral Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: graph-paper notebook — sticky score bar, one task card: prompt, a coordinate grid or a drawn triangle, then compact controls */
+:root {
+  --paper: #f5f7fc;
+  --grid: #e1e7f4;
+  --card: #ffffff;
+  --ink: #17213b;
+  --muted: #5b6784;
+  --line: #ccd5e8;
+  --pen: #2146c4;
+  --pen-soft: #e2e8fb;
+  --ok: #12804e;
+  --ok-soft: #dcf2e6;
+  --bad: #c42c38;
+  --bad-soft: #fbe2e4;
+  --guide: #c98a06;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1322; --grid: #19213a; --card: #151c31; --ink: #e6ebf8; --muted: #96a2c0;
+    --line: #2c3758; --pen: #7f9cff; --pen-soft: #1e2a55; --ok: #4fd196; --ok-soft: #12321f;
+    --bad: #ff7b85; --bad-soft: #3b1920; --guide: #f2bd45; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1322; --grid: #19213a; --card: #151c31; --ink: #e6ebf8; --muted: #96a2c0;
+  --line: #2c3758; --pen: #7f9cff; --pen-soft: #1e2a55; --ok: #4fd196; --ok-soft: #12321f;
+  --bad: #ff7b85; --bad-soft: #3b1920; --guide: #f2bd45; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink); font: 16px/1.5 var(--f-ui);
+}
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 580px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+.back { text-decoration: none; color: var(--muted); font-size: .85rem; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--card); flex: none; }
+.brand { font: 800 1.1rem/1.1 var(--f-display); }
+.score { margin-left: auto; text-align: right; position: relative; }
+.score b { font: 800 1.5rem/1 var(--f-display); font-variant-numeric: tabular-nums; display: block; }
+.score span { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.delta { position: absolute; right: 100%; margin-right: 10px; top: -2px; font: 800 1rem/1 var(--f-display); animation: float 1.1s ease-out forwards; pointer-events: none; }
+.delta.up { color: var(--ok); } .delta.down { color: var(--bad); }
+@keyframes float { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.stats { max-width: 580px; margin: 0 auto; padding: 0 16px 8px; display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--ink); }
+
+main { max-width: 580px; margin: 0 auto; padding: 14px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; display: grid; gap: 12px; box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px color-mix(in srgb, var(--pen) 45%, transparent); }
+.card > * { min-width: 0; }
+.eyebrow { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--pen); }
+.prompt { margin: 0; font: 600 1.08rem/1.35 var(--f-display); text-wrap: balance; }
+.prompt b { color: var(--pen); }
+.given { font: 400 1.05rem/1.4 var(--f-math); color: var(--ink); display: flex; gap: 14px; flex-wrap: wrap; }
+.m { font-family: var(--f-math); white-space: nowrap; }
+.rt { white-space: nowrap; }
+.rad { border-top: .07em solid currentColor; padding: .04em .06em 0; margin-left: -.02em; }
+
+.fig-wrap { margin: 0 -4px; user-select: none; -webkit-user-select: none; }
+.fig-wrap.tapgrid { touch-action: none; cursor: pointer; }
+svg.fig { display: block; width: 100%; height: auto; max-height: 52vh; }
+.gl { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.al { fill: var(--muted); font: 9px var(--f-ui); }
+.tri { fill: var(--pen-soft); stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; fill-opacity: .7; }
+.tri.ok { fill: var(--ok-soft); stroke: var(--ok); }
+.tri.bad { fill: var(--bad-soft); stroke: var(--bad); }
+.seg { stroke: var(--pen); stroke-width: 3; stroke-linecap: round; }
+.pt { fill: var(--pen); }
+.pt.c { fill: var(--ink); }
+.pt.ok { fill: var(--ok); } .pt.bad { fill: var(--bad); }
+.plab { font: 700 13px var(--f-ui); fill: var(--ink); }
+.guide { stroke: var(--guide); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.sol { fill: none; stroke: var(--ok); stroke-width: 2; }
+.helper { stroke: var(--guide); stroke-width: 2; stroke-dasharray: 5 4; }
+.hlab { fill: var(--guide); font: 700 12px var(--f-ui); }
+.dash { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.ra { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.lab text { font: 400 16px var(--f-math); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.lab rect { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.lab.tap { cursor: pointer; }
+.lab.tap rect { stroke: var(--pen); fill: var(--pen-soft); }
+.lab.q text { fill: var(--pen); font-weight: 600; }
+.lab.q rect { stroke: var(--pen); stroke-dasharray: 3 2; }
+
+.hint { margin: 0; font-size: .85rem; color: var(--muted); }
+.hint.warn { color: var(--bad); }
+
+.box { display: grid; width: 100%; text-align: right; border: 1.5px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 12px; cursor: pointer; min-width: 0; }
+.box.focus { border-color: var(--pen); background: var(--pen-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pen) 25%, transparent); }
+.box .ph { color: var(--muted); font: 400 .85rem var(--f-ui); }
+.calcbox .cx { font: 400 1.3rem/1.3 var(--f-math); min-height: 1.3em; overflow-x: auto; white-space: nowrap; }
+.calcbox .cr { font: 400 1.05rem/1.3 var(--f-math); color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow-x: auto; }
+.calcbox .cr.done { color: var(--ink); font-weight: 600; }
+.ansrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.box.ans { display: flex; align-items: center; gap: 10px; height: 52px; }
+.box.ans .lbl { font: 600 1.15rem/1 var(--f-math); color: var(--pen); }
+.box.ans .val { flex: 1; font: 400 1.35rem/1 var(--f-math); white-space: nowrap; overflow: hidden; }
+.btn.chk { width: auto; padding: 0 22px; height: 52px; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.key { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; height: 42px; cursor: pointer; font: 400 1.2rem/1 var(--f-math); padding: 0; }
+.key.op { color: var(--pen); }
+.key.fn { font: 700 .82rem/1 var(--f-ui); color: var(--muted); }
+.key.eq { background: var(--pen-soft); border-color: var(--pen); color: var(--pen); font-weight: 600; }
+.key.wide { grid-column: span 2; }
+.key.blank { visibility: hidden; }
+.key:disabled { opacity: .35; cursor: default; }
+.key:active { filter: brightness(.94); }
+
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ynb { border: 1.5px solid var(--line); background: transparent; border-radius: 14px; padding: 14px 8px; cursor: pointer; font: 700 1rem/1.2 var(--f-display); }
+.ynb[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+.sides { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font: 400 1.5rem/1.2 var(--f-math); }
+.sides > span { border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 14px; background: var(--paper); }
+
+.btn { width: 100%; border: 0; border-radius: 14px; padding: 15px 18px; cursor: pointer; font: 700 1.05rem/1 var(--f-display); background: var(--pen); color: var(--card); }
+.btn:disabled { background: var(--line); color: var(--muted); cursor: default; }
+
+.fb { border-radius: 14px; padding: 14px; display: grid; gap: 8px; border: 1.5px solid; }
+.fb.ok { border-color: var(--ok); background: var(--ok-soft); }
+.fb.bad { border-color: var(--bad); background: var(--bad-soft); }
+.fb-head { font: 800 1.15rem/1.2 var(--f-display); display: flex; justify-content: space-between; gap: 10px; }
+.fb.ok .fb-head span:last-child { color: var(--ok); }
+.fb.bad .fb-head span:last-child { color: var(--bad); }
+.fb p { margin: 0; font-size: .93rem; }
+.calc { font: 400 1.15rem/1.4 var(--f-math); }
+.lvls { display: flex; gap: 6px; margin-left: auto; }
+.lvl { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 12px; cursor: pointer; font: 700 .78rem/1.4 var(--f-ui); color: var(--muted); }
+.lvl[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); color: var(--pen); }
+.quad { fill: var(--pen-soft); stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; fill-opacity: .7; }
+.quad.ok { fill: var(--ok-soft); stroke: var(--ok); }
+.quad.bad { fill: var(--bad-soft); stroke: var(--bad); }
+.side { stroke: var(--pen); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 7 5; }
+.box-guide { fill: none; stroke: var(--guide); stroke-width: 1.6; stroke-dasharray: 6 5; }
+details.props { font-size: .85rem; color: var(--muted); }
+details.props summary { cursor: pointer; width: max-content; }
+details.props p { margin: 6px 0 0; }
+.step { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="back" href="games.html">← Games</a>
+    <div class="brand">Quadrilateral Lab</div>
+    <div class="score" id="scoreBox"><b id="score">0</b><span>points</span></div>
+  </div>
+  <div class="stats"><span id="stats"></span><span class="lvls" id="lvls"></span></div>
+</header>
+<main>
+  <article class="card" id="card" aria-live="polite"><p class="hint">Loading…</p><noscript><p class="hint">This page needs JavaScript. Open it in Chrome or Safari, not in a file preview.</p></noscript></article>
+</main>
+
+<script>
+window.addEventListener('error', function (e) {
+  var c = document.getElementById('card');
+  if (c) c.innerHTML = '<p class="hint warn">Something went wrong: ' + String(e.message).replace(/</g, '&lt;') + '</p>';
+});
+</script>
+<script>
+(() => {
+  /* ---------- helpers ---------- */
+  const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const coin = (p = 0.5) => Math.random() < p;
+  const nz = (a, b) => { let v; do { v = rint(a, b); } while (v === 0); return v; };
+  const wpick = w => { let r = Math.random() * Object.values(w).reduce((s, v) => s + v, 0); for (const k in w) { r -= w[k]; if (r < 0) return k; } return Object.keys(w)[0]; };
+  const fmt = n => n < 0 ? '−' + (-n) : String(n);
+  const fmtNum = v => fmt(Math.round(v * 100) / 100);
+  const isqrt = n => { let k = 0; while ((k + 1) * (k + 1) <= n) k++; return k; };
+  const sqrtH = n => `<span class="rt">√<span class="rad">${n}</span></span>`;
+  const lenH = sq => isqrt(sq) ** 2 === sq ? String(isqrt(sq)) : sqrtH(sq);
+  const ptH = (n, p) => `${n}(${fmt(p.x)}, ${fmt(p.y)})`;
+  const M_ = h => `<span class="m">${h}</span>`;
+
+  /* ---------- vectors on the grid ---------- */
+  const add = (p, q) => ({ x: p.x + q.x, y: p.y + q.y });
+  const sub = (p, q) => ({ x: p.x - q.x, y: p.y - q.y });
+  const dot = (u, v) => u.x * v.x + u.y * v.y;
+  const cross = (u, v) => u.x * v.y - u.y * v.x;
+  const d2 = (p, q) => dot(sub(p, q), sub(p, q));
+  const same = (p, q) => p.x === q.x && p.y === q.y;
+  const vecH = v => `(${fmt(v.x)}, ${fmt(v.y)})`;
+  // area of a polygon (shoelace), always a multiple of ½ on the grid
+  const polyArea = P => Math.abs(P.reduce((s, p, i) => s + cross(p, P[(i + 1) % P.length]), 0)) / 2;
+
+  /* ---------- saved state ---------- */
+  const KEY = 'quadLab.v1';
+  let S = { score: 0, best: 0, ok: 0, bad: 0, streak: 0, n: 0, level: 1 };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  /* ---------- coordinate grid ---------- */
+  const GX0 = -6, GX1 = 6, GY0 = -5, GY1 = 5, CELL = 26, PAD = 18;
+  const GW = (GX1 - GX0) * CELL + 2 * PAD, GH = (GY1 - GY0) * CELL + 2 * PAD;
+  const sx = x => PAD + (x - GX0) * CELL, sy = y => PAD + (GY1 - y) * CELL;
+  const inGrid = p => p.x >= GX0 && p.x <= GX1 && p.y >= GY0 && p.y <= GY1;
+  const LATTICE = []; for (let x = GX0; x <= GX1; x++) for (let y = GY0; y <= GY1; y++) LATTICE.push({ x, y });
+
+  function gridSVG(inner) {
+    let s = `<svg class="fig" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="Coordinate grid">`;
+    for (let x = GX0; x <= GX1; x++) s += `<line class="gl" x1="${sx(x)}" y1="${sy(GY1)}" x2="${sx(x)}" y2="${sy(GY0)}"/>`;
+    for (let y = GY0; y <= GY1; y++) s += `<line class="gl" x1="${sx(GX0)}" y1="${sy(y)}" x2="${sx(GX1)}" y2="${sy(y)}"/>`;
+    s += `<path class="axis" d="M${sx(GX0) - 6},${sy(0)} H${sx(GX1) + 10} M${sx(GX1) + 4},${sy(0) - 4} L${sx(GX1) + 10},${sy(0)} L${sx(GX1) + 4},${sy(0) + 4}"/>`;
+    s += `<path class="axis" d="M${sx(0)},${sy(GY0) + 6} V${sy(GY1) - 10} M${sx(0) - 4},${sy(GY1) - 4} L${sx(0)},${sy(GY1) - 10} L${sx(0) + 4},${sy(GY1) - 4}"/>`;
+    for (let x = GX0; x <= GX1; x++) if (x) s += `<text class="al" x="${sx(x)}" y="${sy(0) + 11}" text-anchor="middle">${fmt(x)}</text>`;
+    for (let y = GY0; y <= GY1; y++) if (y) s += `<text class="al" x="${sx(0) - 4}" y="${sy(y) + 3}" text-anchor="end">${fmt(y)}</text>`;
+    return s + inner + '</svg>';
+  }
+  const ptSVG = (p, name, cls = '') => `<circle class="pt ${cls}" cx="${sx(p.x)}" cy="${sy(p.y)}" r="5"/>` + (name ? `<text class="plab" x="${sx(p.x) + 7}" y="${sy(p.y) - 7}">${name}</text>` : '');
+  const polySVG = (P, cls) => `<polygon class="quad ${cls}" points="${P.map(p => sx(p.x) + ',' + sy(p.y)).join(' ')}"/>`;
+  const segSVG = (p, q, cls = 'side') => `<line class="${cls}" x1="${sx(p.x)}" y1="${sy(p.y)}" x2="${sx(q.x)}" y2="${sy(q.y)}"/>`;
+
+  /* ---------- shapes ---------- */
+  const SHAPES = {
+    square: { name: 'square', a: 'a', props: 'All four sides are equal and every angle is 90°.' },
+    rectangle: { name: 'rectangle', a: 'a', props: 'Opposite sides are parallel and equal, and every angle is 90°.' },
+    parallelogram: { name: 'parallelogram', a: 'a', props: 'Opposite sides are parallel and equal. (Going from A to B is the same move as going from D to C.)' },
+    rhombus: { name: 'rhombus', a: 'a', props: 'All four sides are equal and opposite sides are parallel. The diagonals cross at 90°.' },
+    kite: { name: 'kite', a: 'a', props: 'Two pairs of equal sides that are next to each other. One diagonal is a line of symmetry, and the diagonals cross at 90°.' },
+    trapezium: { name: 'isosceles trapezium', a: 'an', props: 'One pair of opposite sides is parallel, and the other two sides are equal – the shape is symmetric.' },
+  };
+
+  // convex and no three corners on one line
+  function convex(P) {
+    let s = 0;
+    for (let i = 0; i < 4; i++) {
+      const c = cross(sub(P[(i + 1) % 4], P[i]), sub(P[(i + 2) % 4], P[(i + 1) % 4]));
+      if (c === 0) return false;
+      if (!s) s = Math.sign(c); else if (Math.sign(c) !== s) return false;
+    }
+    return true;
+  }
+  // is ABCD (corners in this order) the given shape?
+  function isShape(type, P) {
+    if (!convex(P)) return false;
+    const [A, B, C, D] = P;
+    const pg = A.x + C.x === B.x + D.x && A.y + C.y === B.y + D.y;
+    const ab = d2(A, B), bc = d2(B, C), cd = d2(C, D), da = d2(D, A);
+    const right = dot(sub(B, A), sub(C, B)) === 0;
+    switch (type) {
+      case 'parallelogram': return pg;
+      case 'rectangle': return pg && right;
+      case 'square': return pg && right && ab === bc;
+      case 'rhombus': return pg && ab === bc;
+      case 'kite': return (ab === da && bc === cd) || (ab === bc && cd === da);
+      case 'trapezium': {
+        const p1 = cross(sub(D, A), sub(C, B)) === 0, p2 = cross(sub(B, A), sub(C, D)) === 0;
+        return p1 !== p2 && d2(A, C) === d2(B, D);
+      }
+    }
+    return false;
+  }
+  // the four points in some order form the shape? returns that order
+  function shapeOrder(type, A, B, C, D) {
+    for (const P of [[A, B, C, D], [A, B, D, C], [A, D, B, C]]) if (isShape(type, P)) return P;
+    return null;
+  }
+
+  /* ---------- task generation ---------- */
+  // shape templates (corners in order) – later turned, flipped and moved
+  const KINDS = {
+    squareAxis: () => { const s = rint(2, 5); return ['square', [[0, 0], [s, 0], [s, s], [0, s]]]; },
+    rectAxis: () => { let w, h; do { w = rint(2, 7); h = rint(2, 5); } while (w === h); return ['rectangle', [[0, 0], [w, 0], [w, h], [0, h]]]; },
+    paraAxis: () => { const b = rint(2, 6), h = rint(2, 4), s = nz(-3, 3); return ['parallelogram', [[0, 0], [b, 0], [b + s, h], [s, h]]]; },
+    rhombusAxis: () => { let a, c; do { a = rint(1, 4); c = rint(1, 4); } while (a === c); return ['rhombus', [[-a, 0], [0, -c], [a, 0], [0, c]]]; },
+    kiteAxis: () => { let t, b; const a = rint(1, 3); do { t = rint(1, 4); b = rint(1, 4); } while (t === b); return ['kite', [[-a, 0], [0, -b], [a, 0], [0, t]]]; },
+    trapAxis: () => { const L = rint(4, 8), o = rint(1, Math.floor((L - 1) / 2)), h = rint(2, 4); return ['trapezium', [[0, 0], [L, 0], [L - o, h], [o, h]]]; },
+    squareTilt: () => { const p = rint(1, 3), q = rint(1, 3); return ['square', [[0, 0], [p, q], [p - q, q + p], [-q, p]]]; },
+    rectTilt: () => { const p = rint(1, 2), q = rint(1, 2), m = 2; return ['rectangle', [[0, 0], [p, q], [p - m * q, q + m * p], [-m * q, m * p]]]; },
+    paraTilt: () => { let u, v; do { u = [rint(2, 4), nz(-2, 2)]; v = [nz(-2, 2), rint(2, 4)]; } while (u[0] * v[1] - u[1] * v[0] === 0); return ['parallelogram', [[0, 0], u, [u[0] + v[0], u[1] + v[1]], v]]; },
+  };
+  const LEVELS = {
+    1: { name: 'Easy', kinds: { squareAxis: 2, rectAxis: 3, paraAxis: 3 }, unordered: 0 },
+    2: { name: 'Medium', kinds: { squareAxis: 1, rectAxis: 1, paraAxis: 2, rhombusAxis: 3, kiteAxis: 3, trapAxis: 3, squareTilt: 2 }, unordered: 0 },
+    3: { name: 'Hard', kinds: { paraAxis: 1, rhombusAxis: 2, kiteAxis: 2, trapAxis: 2, squareTilt: 2, rectTilt: 2, paraTilt: 3 }, unordered: 0.4 },
+  };
+  const SYM = [p => [p[0], p[1]], p => [-p[1], p[0]], p => [-p[0], -p[1]], p => [p[1], -p[0]], p => [-p[0], p[1]], p => [p[1], p[0]], p => [p[0], -p[1]], p => [-p[1], -p[0]]];
+
+  let lastKind = '';
+  function genTask() {
+    const L = LEVELS[S.level];
+    for (let t = 0; t < 500; t++) {
+      const w = Object.assign({}, L.kinds);
+      if (w[lastKind]) w[lastKind] *= 0.2; // variety: the same kind again is less likely
+      const kind = wpick(w);
+      const [type, raw] = KINDS[kind]();
+      const f = pick(SYM);
+      let P = raw.map(f);
+      const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      if (maxX - minX > GX1 - GX0 || maxY - minY > GY1 - GY0) continue;
+      const ox = rint(GX0 - minX, GX1 - maxX), oy = rint(GY0 - minY, GY1 - maxY);
+      P = P.map(p => ({ x: p[0] + ox, y: p[1] + oy }));
+      // labels A, B, C, D around the shape, starting anywhere
+      const k = rint(0, 3), dir = coin() ? 1 : -1;
+      const [A, B, C, D] = [0, 1, 2, 3].map(i => P[(k + dir * i + 8) % 4]);
+      const unordered = coin(L.unordered);
+      const ok = p => !same(p, A) && !same(p, B) && !same(p, C) && (unordered ? !!shapeOrder(type, A, B, C, p) : isShape(type, [A, B, C, p]));
+      const sols = LATTICE.filter(ok);
+      if (!sols.some(p => same(p, D)) || sols.length > 3) continue;
+      if (unordered && sols.length < 2 && coin(0.7)) continue; // the "find one of several" tasks are the point here
+      lastKind = kind;
+      return { type, kind, A, B, C, unordered, sols, D: null, step: 'place' };
+    }
+    return genTask();
+  }
+
+  /* ---------- area: worked solution for the finished shape ---------- */
+  const axisV = v => v.x === 0 || v.y === 0;
+  const alen = v => Math.abs(v.x) + Math.abs(v.y); // length of a horizontal or vertical move
+  function areaSolution(type, P) {
+    const S_ = polyArea(P), out = fmtNum(S_);
+    const [A, B, C, D] = P, e = [sub(B, A), sub(C, B), sub(D, C), sub(A, D)];
+    if (type === 'square' || type === 'rectangle') {
+      if (axisV(e[0])) return { how: `Area = length × width = ${alen(e[0])} × ${alen(e[1])} = ${out}` };
+      const m = d2(A, B), n = d2(B, C);
+      if (type === 'square') return { how: `Side² = ${Math.abs(e[0].x)}² + ${Math.abs(e[0].y)}² = ${m} (Pythagoras on the grid). Area = side² = ${out}` };
+      return { how: `AB = ${lenH(m)}, BC = ${lenH(n)} (Pythagoras on the grid). Area = AB × BC = ${lenH(m)} × ${lenH(n)} = ${sqrtH(m * n)} = ${out}` };
+    }
+    if (type === 'rhombus' || type === 'kite') {
+      const m = d2(A, C), n = d2(B, D);
+      return { how: `The diagonals cross at 90°, so Area = d₁ × d₂ ÷ 2 = ${lenH(m)} × ${lenH(n)} ÷ 2 = ${out}` };
+    }
+    if (type === 'parallelogram') {
+      for (let i = 0; i < 4; i++) if (axisV(e[i])) {
+        const b = alen(e[i]), h = Math.abs(cross(e[i], e[(i + 1) % 4])) / b;
+        return { how: `Take a ${e[i].x === 0 ? 'vertical' : 'horizontal'} side as the base: base = ${b}, height = ${fmtNum(h)}. Area = base × height = ${b} × ${fmtNum(h)} = ${out}` };
+      }
+    }
+    if (type === 'trapezium') {
+      for (let i = 0; i < 2; i++) if (cross(e[i], e[i + 2]) === 0 && axisV(e[i])) {
+        const a = alen(e[i]), b = alen(e[i + 2]), h = Math.abs(cross(e[i], e[i + 1])) / a;
+        return { how: `The parallel sides are ${a} and ${b}, the height is ${fmtNum(h)}. Area = (a + b) ÷ 2 × h = (${a} + ${b}) ÷ 2 × ${fmtNum(h)} = ${out}` };
+      }
+    }
+    // no easy formula on the grid: a rectangle around the shape minus the corner pieces
+    const xs = P.map(p => p.x), ys = P.map(p => p.y);
+    const W = Math.max(...xs) - Math.min(...xs), H = Math.max(...ys) - Math.min(...ys);
+    return {
+      how: `Draw a rectangle around the shape (dashed): ${W} × ${H} = ${W * H}. The corner triangles outside the shape add up to ${fmtNum(W * H - S_)}. Area = ${W * H} − ${fmtNum(W * H - S_)} = ${out}`,
+      box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) },
+    };
+  }
+
+  /* ---------- calculator: digits, + − × ÷, ( ), x², √ ---------- */
+  function evalExpr(src) {
+    let i = 0;
+    const peek = () => src[i];
+    const num = () => { const m = /^\d+(\.\d+)?|^\.\d+/.exec(src.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+    function primary() {
+      const c = peek();
+      if (c === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
+      if (c === '√') { i++; return Math.sqrt(power()); }
+      return num();
+    }
+    function power() { let v = primary(); while (peek() === '²') { i++; v = v * v; } return v; }
+    function unary() { if (peek() === '−') { i++; return -unary(); } return power(); }
+    function term() {
+      let v = unary();
+      for (;;) {
+        const c = peek();
+        if (c === '×') { i++; v *= unary(); }
+        else if (c === '÷') { i++; v /= unary(); }
+        else if (c === '(' || c === '√') v *= unary();
+        else return v;
+      }
+    }
+    function expr() {
+      let v = term();
+      for (;;) {
+        const c = peek();
+        if (c === '+') { i++; v += term(); } else if (c === '−') { i++; v -= term(); } else return v;
+      }
+    }
+    try { if (!src) return null; const v = expr(); return i === src.length ? v : null; } catch (e) { return null; }
+  }
+  function niceResult(v) {
+    if (v == null) return null;
+    if (!isFinite(v) || isNaN(v)) return { html: 'not a real number', copy: null };
+    const r = Math.round(v);
+    if (Math.abs(v - r) < 1e-9) return { html: fmt(r), copy: String(r) };
+    return { html: fmtNum(+v.toFixed(4)), copy: String(+v.toFixed(2)) };
+  }
+  const calcH = s => s ? s.replace(/([+−×÷])/g, ' $1 ').replace(/²/g, '<sup>2</sup>') : '<span class="ph">tap the keys to calculate</span>';
+  const ansH = t => t || '<span class="ph">your answer</span>';
+
+  /* ---------- task flow ---------- */
+  let T = null;
+  const card = document.getElementById('card');
+  function newTask() {
+    T = genTask();
+    T.no = S.n + 1;
+    T.checked = false;
+    T.calc = ''; T.calcDone = false; T.ans = ''; T.focus = 'calc';
+    render();
+  }
+
+  // final corners in order (for drawing and the area)
+  const corners = () => T.unordered ? shapeOrder(T.type, T.A, T.B, T.C, T.D) : [T.A, T.B, T.C, T.D];
+
+  function render() {
+    const sh = SHAPES[T.type];
+    let h = `<div class="eyebrow"><b>Task ${T.no}</b> · ${LEVELS[S.level].name}</div>`;
+    if (T.step === 'place') {
+      const many = T.sols.length > 1 ? ` <span class="hint">(${T.sols.length} places work – find one.)</span>` : '';
+      h += T.unordered
+        ? `<h2 class="prompt">A, B and C are three corners of ${sh.a} <b>${sh.name}</b>. Tap where the fourth corner <b>D</b> could be.${many}</h2>`
+        : `<h2 class="prompt">ABCD is ${sh.a} <b>${sh.name}</b>. Tap where <b>D</b> should be.${many}</h2>`;
+      h += `<div class="given"><span>${ptH('A', T.A)}</span><span>${ptH('B', T.B)}</span><span>${ptH('C', T.C)}</span>${T.D ? `<span>${ptH('D', T.D)}</span>` : ''}</div>`;
+      h += `<details class="props"><summary>What is ${sh.a} ${sh.name}?</summary><p>${sh.props}</p></details>`;
+      h += `<div class="fig-wrap ${T.checked ? '' : 'tapgrid'}" id="fig">${placeSVG()}</div>`;
+      if (!T.checked) h += `<p class="hint" id="why">${T.D ? 'Tap another point to move D.' : 'Tap a grid point to place D.'}</p><button class="btn" type="button" id="checkBtn" ${T.D ? '' : 'disabled'}>Check</button>`;
+    } else {
+      const P = corners();
+      h += `<div class="step">Step 2</div><h2 class="prompt">Now find the area of the ${sh.name}.</h2>`;
+      h += `<div class="given">${P.map(p => `<span>${ptH(['A', 'B', 'C', 'D'][[T.A, T.B, T.C, T.D].indexOf(p)], p)}</span>`).join('')}</div>`;
+      h += `<div class="fig-wrap" id="fig">${areaSVG(P)}</div>`;
+      if (!T.checked) {
+        h += calcBoxH();
+        h += `<div class="ansrow"><button class="box ans ${T.focus === 'ans' ? 'focus' : ''}" type="button" id="ansBox"><span class="lbl">Area =</span><span class="val">${ansH(T.ans)}</span></button><button class="btn chk" type="button" id="checkBtn">Check</button></div>`;
+        h += `<p class="hint" id="why">${T.focus === 'ans' ? 'Type the area, e.g. 12 or 7.5.' : 'Use the calculator, then tap “→ answer” or type the answer in the box.'}</p>`;
+        h += keysH();
+      }
+    }
+    if (T.checked) h += feedbackH();
+    card.innerHTML = h;
+    bind();
+    renderStats();
+  }
+  function placeSVG() {
+    const { A, B, C, D } = T;
+    let inner = '';
+    if (D && (!T.checked || T.res.ok)) {
+      const P = T.unordered ? (shapeOrder(T.type, A, B, C, D) || [A, B, C, D]) : [A, B, C, D];
+      inner += polySVG(P, T.checked ? 'ok' : '');
+    } else if (!T.unordered) inner += segSVG(A, B) + segSVG(B, C);
+    if (D && T.checked && !T.res.ok) inner += polySVG([A, B, C, D], 'bad');
+    if (T.checked) inner += T.sols.map(p => `<circle class="sol" cx="${sx(p.x)}" cy="${sy(p.y)}" r="7"/>`).join('');
+    inner += ptSVG(A, 'A') + ptSVG(B, 'B') + ptSVG(C, 'C');
+    if (D) inner += ptSVG(D, 'D', T.checked ? (T.res.ok ? 'ok' : 'bad') : 'c');
+    return gridSVG(inner);
+  }
+  function areaSVG(P) {
+    let inner = polySVG(P, T.checked ? (T.res.ok ? 'ok' : 'bad') : '');
+    if (T.checked && T.sol.box) { const b = T.sol.box; inner += `<rect class="box-guide" x="${sx(b.x0)}" y="${sy(b.y1)}" width="${(b.x1 - b.x0) * CELL}" height="${(b.y1 - b.y0) * CELL}"/>`; }
+    inner += ptSVG(T.A, 'A') + ptSVG(T.B, 'B') + ptSVG(T.C, 'C') + ptSVG(T.D, 'D');
+    return gridSVG(inner);
+  }
+  function calcBoxH() {
+    const r = niceResult(evalExpr(T.calc));
+    return `<button class="box calcbox ${T.focus === 'calc' ? 'focus' : ''}" type="button" id="calcBox"><span class="cx">${calcH(T.calc)}</span><span class="cr ${T.calcDone ? 'done' : ''}">${r ? '= ' + r.html : '&nbsp;'}</span></button>`;
+  }
+  function keysH() {
+    const ansMode = T.focus === 'ans';
+    const k = (v, label, cls = '', opOnly = false) => `<button class="key ${cls}" type="button" data-k="${v}" ${ansMode && opOnly ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="keys">
+      ${k('7', '7')}${k('8', '8')}${k('9', '9')}${k('÷', '÷', 'op', true)}${k('back', '⌫', 'fn')}
+      ${k('4', '4')}${k('5', '5')}${k('6', '6')}${k('×', '×', 'op', true)}${k('(', '(', 'op', true)}
+      ${k('1', '1')}${k('2', '2')}${k('3', '3')}${k('−', '−', 'op', true)}${k(')', ')', 'op', true)}
+      ${k('0', '0')}${k('.', '.')}${k('²', 'x<sup>2</sup>', 'op', true)}${k('+', '+', 'op', true)}${k('√', '√', 'op', true)}
+      ${k('clear', 'C', 'fn')}${k('=', '=', 'eq wide', true)}${T.focus === 'calc' ? k('toAns', '→ answer', 'fn wide') : k('', '', 'blank wide', true)}
+    </div>`;
+  }
+  function feedbackH() {
+    const r = T.res;
+    const next = T.step === 'place' ? 'Now the area →' : 'Next task →';
+    return `<div class="fb ${r.ok ? 'ok' : 'bad'}"><div class="fb-head"><span>${r.ok ? 'Correct!' : 'Not quite'}</span><span>${r.pts > 0 ? '+' : '−'}${Math.abs(r.pts)} pts</span></div>${r.html}</div><button class="btn" type="button" id="nextBtn">${next}</button>`;
+  }
+
+  /* ---------- interaction ---------- */
+  function warn(t) { const w = document.getElementById('why'); if (w) { w.innerHTML = t; w.classList.add('warn'); } }
+  function next() {
+    if (T.step === 'place') {
+      // a wrong D is replaced by a correct one, so the area step always has the right shape
+      if (!T.res.ok) T.D = T.sols.find(p => same(p, T.D)) || T.sols[0];
+      T.step = 'area'; T.checked = false; T.res = null;
+      return render();
+    }
+    newTask();
+  }
+  function bind() {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    on('checkBtn', check);
+    const nb = document.getElementById('nextBtn');
+    if (nb) { nb.addEventListener('click', next); nb.focus({ preventScroll: true }); }
+    if (T.checked) return;
+    if (T.step === 'place') {
+      const fig = document.getElementById('fig');
+      fig.addEventListener('pointerdown', e => {
+        const r = fig.querySelector('svg').getBoundingClientRect();
+        const x = Math.round(GX0 + ((e.clientX - r.left) / r.width * GW - PAD) / CELL);
+        const y = Math.round(GY1 - ((e.clientY - r.top) / r.height * GH - PAD) / CELL);
+        const p = { x: Math.max(GX0, Math.min(GX1, x)), y: Math.max(GY0, Math.min(GY1, y)) };
+        if (same(p, T.A) || same(p, T.B) || same(p, T.C)) return warn('D has to be a different point from A, B and C.');
+        T.D = p; render();
+      });
+      return;
+    }
+    on('calcBox', () => { T.focus = 'calc'; render(); });
+    on('ansBox', () => { T.focus = 'ans'; render(); });
+    card.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => keyIn(b.dataset.k)));
+  }
+  function keyIn(k) {
+    if (!k || T.checked || T.step !== 'area') return;
+    if (T.focus === 'ans') {
+      let t = T.ans;
+      if (k === 'back') t = t.slice(0, -1);
+      else if (k === 'clear') t = '';
+      else if (k === '.') { if (!t.includes('.') && /\d$/.test(t)) t += '.'; }
+      else if (/\d/.test(k) && t.length < 8) t += k;
+      T.ans = t;
+      return render();
+    }
+    let s = T.calc;
+    const isOp = /^[+−×÷²)]$/.test(k);
+    if (k === 'toAns') {
+      const r = niceResult(evalExpr(s));
+      if (r && r.copy) { T.ans = r.copy; T.focus = 'ans'; }
+      return render();
+    }
+    if (k === '=') { T.calcDone = evalExpr(s) != null; return render(); }
+    if (T.calcDone) {
+      if (isOp && s) s = '(' + s + ')';
+      else if (k !== 'back' && k !== 'clear') s = '';
+      T.calcDone = false;
+    }
+    if (k === 'back') s = s.endsWith('√(') ? s.slice(0, -2) : s.slice(0, -1);
+    else if (k === 'clear') s = '';
+    else if (k === '√') s += '√(';
+    else if (s.length < 40) s += k;
+    T.calc = s;
+    render();
+  }
+
+  // why the D was wrong
+  function placeFail() {
+    const { A, B, C, D } = T;
+    const sh = SHAPES[T.type];
+    const pgFamily = ['parallelogram', 'rectangle', 'square', 'rhombus'].includes(T.type);
+    if (!T.unordered && pgFamily) {
+      const v = sub(C, B), Dok = add(A, v);
+      return `From B to C you move ${M_(vecH(v))}. In ${sh.a} ${sh.name} AD is parallel to BC and the same length, so from A you make the same move: D = ${M_(`(${fmt(Dok.x)}, ${fmt(Dok.y)})`)}.`;
+    }
+    if (!T.unordered && !convex([A, B, C, D])) return 'With this D the sides of ABCD cross or two sides lie on one line, so it is not a proper quadrilateral. Go round the corners in order: A → B → C → D.';
+    if (T.unordered && T.type === 'parallelogram') return 'Any two of the points can be the ends of a diagonal, so there are three different parallelograms. For each one, D = (one corner) + (another) − (the third).';
+    return `With this D it is not ${sh.a} ${sh.name}. ${sh.props}`;
+  }
+
+  function check() {
+    if (T.checked) return;
+    let ok, html, pts;
+    if (T.step === 'place') {
+      if (!T.D) return;
+      ok = T.sols.some(p => same(p, T.D));
+      pts = ok ? 5 : -2;
+      html = ok
+        ? `<p>${T.sols.length > 1 ? `Green circles show all ${T.sols.length} places that work.` : SHAPES[T.type].props}</p>`
+        : `<p>${placeFail()}</p><p>Green circle${T.sols.length > 1 ? 's show the places' : ' shows the place'} that work${T.sols.length > 1 ? '' : 's'}. The next step uses ${T.sols.length > 1 ? 'one of them' : 'it'}.</p>`;
+    } else {
+      if (!T.ans) { T.focus = 'ans'; render(); return warn('Type your answer in the box first.'); }
+      const v = parseFloat(T.ans);
+      if (isNaN(v)) return warn('That answer is not a number.');
+      const P = corners(), target = polyArea(P);
+      T.sol = areaSolution(T.type, P);
+      ok = Math.abs(v - target) <= 0.01;
+      pts = ok ? 10 : -5;
+      html = `<p>Your answer: ${M_(T.ans)}</p><p class="calc">${T.sol.how}</p>`;
+    }
+    T.checked = true; T.res = { ok, pts, html };
+    if (T.step === 'area') S.n++;
+    S.score += pts;
+    if (ok) { S.ok++; S.streak++; } else { S.bad++; S.streak = 0; }
+    S.best = Math.max(S.best, S.score); save();
+    floatDelta(pts);
+    render();
+  }
+
+  /* ---------- score and level ---------- */
+  function renderStats() {
+    document.getElementById('score').textContent = S.score;
+    document.getElementById('stats').innerHTML = `streak <b>${S.streak}</b> · correct <b>${S.ok}</b> · wrong <b>${S.bad}</b> · best <b>${S.best}</b>`;
+    document.getElementById('lvls').innerHTML = Object.entries(LEVELS).map(([k, l]) => `<button class="lvl" type="button" data-lvl="${k}" aria-pressed="${+k === S.level}">${l.name}</button>`).join('');
+    document.querySelectorAll('[data-lvl]').forEach(b => b.addEventListener('click', () => {
+      if (+b.dataset.lvl === S.level) return;
+      S.level = +b.dataset.lvl; save(); newTask();
+    }));
+  }
+  function floatDelta(p) {
+    const el = document.createElement('span');
+    el.className = 'delta ' + (p > 0 ? 'up' : 'down');
+    el.textContent = (p > 0 ? '+' : '−') + Math.abs(p);
+    document.getElementById('scoreBox').appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+  document.addEventListener('keydown', e => {
+    if (!T) return;
+    if (e.key === 'Enter' && T.checked) { e.preventDefault(); next(); return; }
+    if (T.step !== 'area' || T.checked) return;
+    const map = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')', '.': '.', ',': '.', '^': '²', 'r': '√', 'Backspace': 'back', 'Escape': 'clear' };
+    if (/^\d$/.test(e.key)) keyIn(e.key);
+    else if (map[e.key]) { e.preventDefault(); keyIn(map[e.key]); }
+    else if (e.key === 'Enter' && !e.target.closest('button')) {
+      e.preventDefault();
+      if (T.focus === 'ans') check(); else keyIn('=');
+    }
+  });
+
+  // for automatic tests: window.__quad.task() returns the current task
+  window.__quad = { task: () => T, isShape, shapeOrder, polyArea, genTask, setLevel: l => { S.level = l; } };
+  newTask();
+})();
+</script>
+</body>
+</html>
