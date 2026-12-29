@@ -1,0 +1,26 @@
+{
+  "id": "interpolate",
+  "title": {
+    "en": "Interpolate",
+    "pl": "Interpolate"
+  },
+  "summary": {
+    "en": "Type a function, and a rider travels along its graph collecting points and avoiding obstacles. (The game is in Polish.)",
+    "pl": "Wpisujesz wzór funkcji, a ludzik jedzie po wykresie, zbiera punkty i omija przeszkody."
+  },
+  "language": "pl",
+  "topics": [
+    "straight-line-graphs",
+    "coordinates"
+  ],
+  "levels": [
+    "year-9",
+    "year-10",
+    "year-11"
+  ],
+  "duration_min": 20,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}

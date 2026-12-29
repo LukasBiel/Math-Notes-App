@@ -1,0 +1,28 @@
+{
+  "id": "triangles",
+  "title": {
+    "en": "Triangle Lab",
+    "pl": "Triangle Lab"
+  },
+  "summary": {
+    "en": "Place the third vertex on the grid to build a triangle with the right area or angle, and use Pythagoras to find missing sides.",
+    "pl": "Trzeci wierzchołek na kratce: trójkąt o danym polu lub kącie, a twierdzenie Pitagorasa do brakujących boków."
+  },
+  "language": "en",
+  "topics": [
+    "triangles-quadrilaterals",
+    "area-perimeter",
+    "angles",
+    "pythagoras"
+  ],
+  "levels": [
+    "year-8",
+    "year-9",
+    "year-10"
+  ],
+  "duration_min": 20,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}

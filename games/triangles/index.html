@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triangle Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: graph-paper notebook — sticky score bar, one task card: prompt, a coordinate grid or a drawn triangle, then compact controls */
+:root {
+  --paper: #f5f7fc;
+  --grid: #e1e7f4;
+  --card: #ffffff;
+  --ink: #17213b;
+  --muted: #5b6784;
+  --line: #ccd5e8;
+  --pen: #2146c4;
+  --pen-soft: #e2e8fb;
+  --ok: #12804e;
+  --ok-soft: #dcf2e6;
+  --bad: #c42c38;
+  --bad-soft: #fbe2e4;
+  --guide: #c98a06;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1322; --grid: #19213a; --card: #151c31; --ink: #e6ebf8; --muted: #96a2c0;
+    --line: #2c3758; --pen: #7f9cff; --pen-soft: #1e2a55; --ok: #4fd196; --ok-soft: #12321f;
+    --bad: #ff7b85; --bad-soft: #3b1920; --guide: #f2bd45; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1322; --grid: #19213a; --card: #151c31; --ink: #e6ebf8; --muted: #96a2c0;
+  --line: #2c3758; --pen: #7f9cff; --pen-soft: #1e2a55; --ok: #4fd196; --ok-soft: #12321f;
+  --bad: #ff7b85; --bad-soft: #3b1920; --guide: #f2bd45; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink); font: 16px/1.5 var(--f-ui);
+}
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 580px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+.back { text-decoration: none; color: var(--muted); font-size: .85rem; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--card); flex: none; }
+.brand { font: 800 1.1rem/1.1 var(--f-display); }
+.score { margin-left: auto; text-align: right; position: relative; }
+.score b { font: 800 1.5rem/1 var(--f-display); font-variant-numeric: tabular-nums; display: block; }
+.score span { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.delta { position: absolute; right: 100%; margin-right: 10px; top: -2px; font: 800 1rem/1 var(--f-display); animation: float 1.1s ease-out forwards; pointer-events: none; }
+.delta.up { color: var(--ok); } .delta.down { color: var(--bad); }
+@keyframes float { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.stats { max-width: 580px; margin: 0 auto; padding: 0 16px 8px; display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--ink); }
+
+main { max-width: 580px; margin: 0 auto; padding: 14px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; display: grid; gap: 12px; box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px color-mix(in srgb, var(--pen) 45%, transparent); }
+.card > * { min-width: 0; }
+.eyebrow { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--pen); }
+.prompt { margin: 0; font: 600 1.08rem/1.35 var(--f-display); text-wrap: balance; }
+.prompt b { color: var(--pen); }
+.given { font: 400 1.05rem/1.4 var(--f-math); color: var(--ink); display: flex; gap: 14px; flex-wrap: wrap; }
+.m { font-family: var(--f-math); white-space: nowrap; }
+.rt { white-space: nowrap; }
+.rad { border-top: .07em solid currentColor; padding: .04em .06em 0; margin-left: -.02em; }
+
+.fig-wrap { margin: 0 -4px; user-select: none; -webkit-user-select: none; }
+.fig-wrap.tapgrid { touch-action: none; cursor: pointer; }
+svg.fig { display: block; width: 100%; height: auto; max-height: 52vh; }
+.gl { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.al { fill: var(--muted); font: 9px var(--f-ui); }
+.tri { fill: var(--pen-soft); stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; fill-opacity: .7; }
+.tri.ok { fill: var(--ok-soft); stroke: var(--ok); }
+.tri.bad { fill: var(--bad-soft); stroke: var(--bad); }
+.seg { stroke: var(--pen); stroke-width: 3; stroke-linecap: round; }
+.pt { fill: var(--pen); }
+.pt.c { fill: var(--ink); }
+.pt.ok { fill: var(--ok); } .pt.bad { fill: var(--bad); }
+.plab { font: 700 13px var(--f-ui); fill: var(--ink); }
+.guide { stroke: var(--guide); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.sol { fill: none; stroke: var(--ok); stroke-width: 2; }
+.helper { stroke: var(--guide); stroke-width: 2; stroke-dasharray: 5 4; }
+.hlab { fill: var(--guide); font: 700 12px var(--f-ui); }
+.dash { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.ra { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.lab text { font: 400 16px var(--f-math); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.lab rect { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.lab.tap { cursor: pointer; }
+.lab.tap rect { stroke: var(--pen); fill: var(--pen-soft); }
+.lab.q text { fill: var(--pen); font-weight: 600; }
+.lab.q rect { stroke: var(--pen); stroke-dasharray: 3 2; }
+
+.hint { margin: 0; font-size: .85rem; color: var(--muted); }
+.hint.warn { color: var(--bad); }
+
+.box { display: grid; width: 100%; text-align: right; border: 1.5px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 12px; cursor: pointer; min-width: 0; }
+.box.focus { border-color: var(--pen); background: var(--pen-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pen) 25%, transparent); }
+.box .ph { color: var(--muted); font: 400 .85rem var(--f-ui); }
+.calcbox .cx { font: 400 1.3rem/1.3 var(--f-math); min-height: 1.3em; overflow-x: auto; white-space: nowrap; }
+.calcbox .cr { font: 400 1.05rem/1.3 var(--f-math); color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow-x: auto; }
+.calcbox .cr.done { color: var(--ink); font-weight: 600; }
+.ansrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.box.ans { display: flex; align-items: center; gap: 10px; height: 52px; }
+.box.ans .lbl { font: 600 1.15rem/1 var(--f-math); color: var(--pen); }
+.box.ans .val { flex: 1; font: 400 1.35rem/1 var(--f-math); white-space: nowrap; overflow: hidden; }
+.btn.chk { width: auto; padding: 0 22px; height: 52px; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.key { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; height: 42px; cursor: pointer; font: 400 1.2rem/1 var(--f-math); padding: 0; }
+.key.op { color: var(--pen); }
+.key.fn { font: 700 .82rem/1 var(--f-ui); color: var(--muted); }
+.key.eq { background: var(--pen-soft); border-color: var(--pen); color: var(--pen); font-weight: 600; }
+.key.wide { grid-column: span 2; }
+.key.blank { visibility: hidden; }
+.key:disabled { opacity: .35; cursor: default; }
+.key:active { filter: brightness(.94); }
+
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ynb { border: 1.5px solid var(--line); background: transparent; border-radius: 14px; padding: 14px 8px; cursor: pointer; font: 700 1rem/1.2 var(--f-display); }
+.ynb[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+.sides { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font: 400 1.5rem/1.2 var(--f-math); }
+.sides > span { border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 14px; background: var(--paper); }
+
+.btn { width: 100%; border: 0; border-radius: 14px; padding: 15px 18px; cursor: pointer; font: 700 1.05rem/1 var(--f-display); background: var(--pen); color: var(--card); }
+.btn:disabled { background: var(--line); color: var(--muted); cursor: default; }
+
+.fb { border-radius: 14px; padding: 14px; display: grid; gap: 8px; border: 1.5px solid; }
+.fb.ok { border-color: var(--ok); background: var(--ok-soft); }
+.fb.bad { border-color: var(--bad); background: var(--bad-soft); }
+.fb-head { font: 800 1.15rem/1.2 var(--f-display); display: flex; justify-content: space-between; gap: 10px; }
+.fb.ok .fb-head span:last-child { color: var(--ok); }
+.fb.bad .fb-head span:last-child { color: var(--bad); }
+.fb p { margin: 0; font-size: .93rem; }
+.calc { font: 400 1.15rem/1.4 var(--f-math); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="back" href="games.html">← Games</a>
+    <div class="brand">Triangle Lab</div>
+    <div class="score" id="scoreBox"><b id="score">0</b><span>points</span></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <article class="card" id="card" aria-live="polite"><p class="hint">Loading…</p><noscript><p class="hint">This page needs JavaScript. Open it in Chrome or Safari, not in a file preview.</p></noscript></article>
+</main>
+
+<script>
+window.addEventListener('error', function (e) {
+  var c = document.getElementById('card');
+  if (c) c.innerHTML = '<p class="hint warn">Something went wrong: ' + String(e.message).replace(/</g, '&lt;') + '</p>';
+});
+</script>
+<script>
+(() => {
+  /* ---------- helpers ---------- */
+  const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const coin = (p = 0.5) => Math.random() < p;
+  const nz = (a, b) => { let v; do { v = rint(a, b); } while (v === 0); return v; };
+  const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const wpick = w => { let r = Math.random() * Object.values(w).reduce((s, v) => s + v, 0); for (const k in w) { r -= w[k]; if (r < 0) return k; } return Object.keys(w)[0]; };
+  const fmt = n => n < 0 ? '−' + (-n) : String(n);
+  const fmtNum = v => fmt(Math.round(v * 100) / 100).replace(/(\d)\.(\d)/, '$1.$2');
+  const isqrt = n => { let k = 0; while ((k + 1) * (k + 1) <= n) k++; return k; };
+  const sqrtH = n => `<span class="rt">√<span class="rad">${n}</span></span>`;
+  // a length given by its square: 25 → "5", 13 → "√13"
+  const lenH = sq => isqrt(sq) ** 2 === sq ? String(isqrt(sq)) : sqrtH(sq);
+  const lenTxt = sq => isqrt(sq) ** 2 === sq ? String(isqrt(sq)) : '√' + sq;
+  const ptH = (n, p) => `${n}(${fmt(p.x)}, ${fmt(p.y)})`;
+
+  /* ---------- vectors on the grid ---------- */
+  const sub = (p, q) => ({ x: p.x - q.x, y: p.y - q.y });
+  const dot = (u, v) => u.x * v.x + u.y * v.y;
+  const cross = (u, v) => u.x * v.y - u.y * v.x;
+  const d2 = (p, q) => dot(sub(p, q), sub(p, q));
+  const area2 = (A, B, C) => Math.abs(cross(sub(B, A), sub(C, A)));
+
+  /* ---------- saved state ---------- */
+  const KEY = 'triangleLab.v1';
+  let S = { score: 0, best: 0, ok: 0, bad: 0, streak: 0, n: 0 };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  /* ---------- coordinate grid ---------- */
+  const GX0 = -6, GX1 = 6, GY0 = -5, GY1 = 5, CELL = 26, PAD = 18;
+  const GW = (GX1 - GX0) * CELL + 2 * PAD, GH = (GY1 - GY0) * CELL + 2 * PAD;
+  const sx = x => PAD + (x - GX0) * CELL, sy = y => PAD + (GY1 - y) * CELL;
+  const inGrid = p => p.x >= GX0 && p.x <= GX1 && p.y >= GY0 && p.y <= GY1;
+  const LATTICE = []; for (let x = GX0; x <= GX1; x++) for (let y = GY0; y <= GY1; y++) LATTICE.push({ x, y });
+
+  function gridSVG(inner) {
+    let s = `<svg class="fig" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="Coordinate grid"><defs><clipPath id="gclip"><rect x="${sx(GX0)}" y="${sy(GY1)}" width="${(GX1 - GX0) * CELL}" height="${(GY1 - GY0) * CELL}"/></clipPath></defs>`;
+    for (let x = GX0; x <= GX1; x++) s += `<line class="gl" x1="${sx(x)}" y1="${sy(GY1)}" x2="${sx(x)}" y2="${sy(GY0)}"/>`;
+    for (let y = GY0; y <= GY1; y++) s += `<line class="gl" x1="${sx(GX0)}" y1="${sy(y)}" x2="${sx(GX1)}" y2="${sy(y)}"/>`;
+    s += `<path class="axis" d="M${sx(GX0) - 6},${sy(0)} H${sx(GX1) + 10} M${sx(GX1) + 4},${sy(0) - 4} L${sx(GX1) + 10},${sy(0)} L${sx(GX1) + 4},${sy(0) + 4}"/>`;
+    s += `<path class="axis" d="M${sx(0)},${sy(GY0) + 6} V${sy(GY1) - 10} M${sx(0) - 4},${sy(GY1) - 4} L${sx(0)},${sy(GY1) - 10} L${sx(0) + 4},${sy(GY1) - 4}"/>`;
+    for (let x = GX0; x <= GX1; x++) if (x) s += `<text class="al" x="${sx(x)}" y="${sy(0) + 11}" text-anchor="middle">${fmt(x)}</text>`;
+    for (let y = GY0; y <= GY1; y++) if (y) s += `<text class="al" x="${sx(0) - 4}" y="${sy(y) + 3}" text-anchor="end">${fmt(y)}</text>`;
+    return s + inner + '</svg>';
+  }
+  const ptSVG = (p, name, cls = '') => `<circle class="pt ${cls}" cx="${sx(p.x)}" cy="${sy(p.y)}" r="5"/>` + (name ? `<text class="plab" x="${sx(p.x) + 7}" y="${sy(p.y) - 7}">${name}</text>` : '');
+  const polySVG = (pts, cls) => `<polygon class="tri ${cls}" points="${pts.map(p => sx(p.x) + ',' + sy(p.y)).join(' ')}"/>`;
+  function lineSVG(p, d, cls) {
+    const k = 40 / Math.hypot(d.x, d.y);
+    return `<line class="${cls}" clip-path="url(#gclip)" x1="${sx(p.x - d.x * k)}" y1="${sy(p.y - d.y * k)}" x2="${sx(p.x + d.x * k)}" y2="${sy(p.y + d.y * k)}"/>`;
+  }
+  const circSVG = (c, r, cls) => `<circle class="${cls}" clip-path="url(#gclip)" cx="${sx(c.x)}" cy="${sy(c.y)}" r="${r * CELL}"/>`;
+
+  /* ---------- task type 1: build a triangle on the grid ---------- */
+  const BUILD_W = { area: 30, isoBase: 25, right: 20, thales: 12, isoLeg: 13 };
+  function okC(T, C) {
+    const { A, B } = T, a2 = area2(A, B, C);
+    if (!a2) return false;
+    switch (T.sub) {
+      case 'area': return a2 === 2 * T.S;
+      case 'isoBase': return d2(C, A) === d2(C, B) && a2 === 2 * T.S;
+      case 'right': { const V = T.V === 'A' ? A : B, W = T.V === 'A' ? B : A; return dot(sub(W, V), sub(C, V)) === 0 && a2 === 2 * T.S; }
+      case 'thales': return dot(sub(A, C), sub(B, C)) === 0;
+      case 'isoLeg': return d2(T.V === 'A' ? A : B, C) === d2(A, B);
+    }
+    return false;
+  }
+  function genBuild(sub_ = wpick(BUILD_W)) {
+    for (let t = 0; t < 2000; t++) {
+      const axis = coin(sub_ === 'thales' || sub_ === 'isoLeg' ? 0.25 : 0.55);
+      let dx, dy;
+      if (axis) { if (coin()) { dx = pick([-1, 1]) * rint(2, 6); dy = 0; } else { dx = 0; dy = pick([-1, 1]) * rint(2, 5); } }
+      else { dx = nz(-4, 4); dy = nz(-4, 4); }
+      const A = { x: rint(-5, 5), y: rint(-4, 4) }, B = { x: A.x + dx, y: A.y + dy };
+      if (!inGrid(B)) continue;
+      const T = { kind: 'build', sub: sub_, A, B, axis, C: null };
+      if (['area', 'isoBase', 'right'].includes(sub_)) T.S = rint(2, 12);
+      if (sub_ === 'right' || sub_ === 'isoLeg') T.V = coin() ? 'A' : 'B';
+      T.sols = LATTICE.filter(C => okC(T, C));
+      const n = T.sols.length;
+      const [lo, hi] = sub_ === 'area' ? [2, 40] : sub_ === 'thales' ? [2, 14] : sub_ === 'isoLeg' ? [2, 20] : [1, 6];
+      if (n >= lo && n <= hi) return T;
+    }
+    const A = { x: -2, y: 0 }, B = { x: 2, y: 0 };
+    const T = { kind: 'build', sub: 'area', A, B, axis: true, S: 6, C: null };
+    T.sols = LATTICE.filter(C => okC(T, C));
+    return T;
+  }
+  function buildPrompt(T) {
+    const S_ = `<b>${T.S}</b>`;
+    switch (T.sub) {
+      case 'area': return `Place point C so that triangle ABC has area ${S_}.`;
+      case 'isoBase': return `Place point C so that triangle ABC is isosceles with base AB and has area ${S_}.`;
+      case 'right': return `Place point C so that triangle ABC has a right angle at <b>${T.V}</b> and area ${S_}.`;
+      case 'thales': return `Place point C so that triangle ABC has a right angle at <b>C</b>.`;
+      case 'isoLeg': return `Place point C so that triangle ABC is isosceles with <b>${T.V}C = AB</b>.`;
+    }
+  }
+  function buildGuides(T) {
+    const { A, B } = T, d = sub(B, A), n = { x: -d.y, y: d.x }, L2 = dot(d, d);
+    const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+    let s = '';
+    const areaLines = () => [1, -1].map(sg => { const k = sg * 2 * T.S / L2; return lineSVG({ x: A.x + n.x * k, y: A.y + n.y * k }, d, 'guide'); }).join('');
+    if (T.sub === 'area') s += areaLines();
+    if (T.sub === 'isoBase') s += areaLines() + lineSVG(M, n, 'guide');
+    if (T.sub === 'right') s += areaLines() + lineSVG(T.V === 'A' ? A : B, n, 'guide');
+    if (T.sub === 'thales') s += circSVG(M, Math.sqrt(L2) / 2, 'guide');
+    if (T.sub === 'isoLeg') s += circSVG(T.V === 'A' ? A : B, Math.sqrt(L2), 'guide');
+    return s;
+  }
+  function buildWhy(T) {
+    const L2 = d2(T.A, T.B), len = lenH(L2);
+    switch (T.sub) {
+      case 'area': return T.axis
+        ? `Area = ½ · base · height. Here |AB| = ${len}, so the height must be ${M_(`2 · ${T.S} ÷ ${len} = ${fmtNum(2 * T.S / Math.sqrt(L2))}`)}. C can be anywhere on the two dashed lines at that distance from AB.`
+        : `The area depends only on how far C is from line AB. Every point on the two dashed lines (parallel to AB) gives area ${T.S}.`;
+      case 'isoBase': return `AC = BC means C lies on the perpendicular bisector of AB (the dashed line through the middle of AB). The area decides how far from AB it is.`;
+      case 'right': return `The right angle is at ${T.V}, so the side ${T.V}C must be perpendicular to AB (dashed line through ${T.V}). The area decides how long ${T.V}C is.`;
+      case 'thales': return `Thales’ theorem: every point on the circle with diameter AB (except A and B) makes a right angle at C.`;
+      case 'isoLeg': return `${T.V}C = AB = ${len}, so C lies on the circle around ${T.V} with radius ${len}.`;
+    }
+  }
+  function buildFail(T, C) {
+    const { A, B } = T, a2 = area2(A, B, C);
+    if (!a2) return 'A, B and C lie on one line, so there is no triangle.';
+    const out = [];
+    if (T.S != null && a2 !== 2 * T.S) out.push(`Your triangle has area ${fmtNum(a2 / 2)}, not ${T.S}.`);
+    if (T.sub === 'isoBase' && d2(C, A) !== d2(C, B)) out.push(`AC = ${lenH(d2(C, A))} and BC = ${lenH(d2(C, B))}, so the triangle is not isosceles with base AB.`);
+    if (T.sub === 'right') { const V = T.V === 'A' ? A : B, W = T.V === 'A' ? B : A; if (dot(sub(W, V), sub(C, V))) out.push(`The angle at ${T.V} is not a right angle.`); }
+    if (T.sub === 'thales' && dot(sub(A, C), sub(B, C))) out.push('The angle at C is not a right angle.');
+    if (T.sub === 'isoLeg') out.push(`${T.V}C = ${lenH(d2(T.V === 'A' ? A : B, C))}, but AB = ${lenH(d2(A, B))}.`);
+    return out.join(' ');
+  }
+  const M_ = h => `<span class="m">${h}</span>`;
+
+  /* ---------- task type 2: Pythagoras ---------- */
+  const PY_W = { grid: 22, missing: 30, rect: 10, iso: 14, equi: 10, converse: 14 };
+  const TRIPLES = [[3, 4, 5, 4], [5, 12, 13, 2], [8, 15, 17, 1], [7, 24, 25, 1], [6, 8, 10, 2], [20, 21, 29, 1]];
+  // a right triangle as squares of legs and hypotenuse; some have a root side
+  function rightSq() {
+    if (coin(0.6)) { const t = pick(TRIPLES), k = rint(1, t[3]); return [t[0] * k, t[1] * k, t[2] * k].map(v => v * v); }
+    let p, q; do { p = rint(1, 7); q = rint(1, 7); } while (isqrt(p * p + q * q) ** 2 === p * p + q * q);
+    return [p * p, q * q, p * p + q * q];
+  }
+  function genPyth(sub_ = wpick(PY_W)) {
+    const T = { kind: 'pyth', sub: sub_, calc: '', calcDone: false, ans: '', focus: 'calc' };
+    if (sub_ === 'grid') {
+      for (;;) {
+        const dx = rint(1, 6) * pick([-1, 1]), dy = rint(1, 5) * pick([-1, 1]);
+        const A = { x: rint(GX0, GX1), y: rint(GY0, GY1) }, B = { x: A.x + dx, y: A.y + dy };
+        if (!inGrid(B) || (Math.abs(dx) < 2 && Math.abs(dy) < 2)) continue;
+        Object.assign(T, { A, B, target: dx * dx + dy * dy, knowns: [] });
+        break;
+      }
+      return T;
+    }
+    if (sub_ === 'converse') {
+      let sq = rightSq().slice();
+      const right = coin();
+      if (!right) {
+        for (let t = 0; t < 50; t++) {
+          const s2 = sq.slice(), i = rint(0, 2);
+          s2[i] = Math.max(1, s2[i] + nz(-4, 4));
+          const r = s2.map(Math.sqrt).sort((a, b) => a - b), srt = s2.slice().sort((a, b) => a - b);
+          if (r[0] + r[1] > r[2] + 1e-9 && srt[0] + srt[1] !== srt[2]) { sq = s2; break; }
+        }
+      }
+      const srt = sq.slice().sort((a, b) => a - b);
+      Object.assign(T, { sides: shuffle(sq), isRight: srt[0] + srt[1] === srt[2], answer: null });
+      return T;
+    }
+    if (sub_ === 'equi') {
+      const a = 2 * rint(1, 6), h = a / 2;
+      Object.assign(T, { a, knowns: [{ sq: a * a }, { sq: a * a }], target: a * a - h * h, hyp: false });
+      return T;
+    }
+    if (sub_ === 'iso') {
+      // half the base and the height are the legs, the equal sides are the hypotenuse
+      const [p, q, c] = rightSq();
+      const half = Math.sqrt(p);
+      if (half !== Math.round(half)) return genPyth(sub_);
+      Object.assign(T, { half: Math.round(half), legSq: c, knowns: [{ sq: c }, { sq: 4 * p }], target: q, hyp: false });
+      return T;
+    }
+    const [a, b, c] = rightSq();
+    if (sub_ === 'rect') {
+      if (isqrt(a) ** 2 !== a || isqrt(b) ** 2 !== b) return genPyth(sub_);
+      Object.assign(T, { sq: [a, b, c], knowns: [{ sq: a }, { sq: b }], target: c, hyp: true });
+      return T;
+    }
+    const unk = rint(0, 2);   // 0, 1 = a leg, 2 = hypotenuse
+    const sq = [a, b, c];
+    T.sq = sq; T.unk = unk; T.hyp = unk === 2;
+    T.knowns = sq.map((s, i) => i === unk ? null : { sq: s });
+    T.target = sq[unk];
+    T.rot = Math.random() * Math.PI * 2; T.flip = coin();
+    return T;
+  }
+
+  /* drawing of a free (not to scale on the grid) figure */
+  const FW = 340, FH = 220;
+  function fitPts(pts) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const k = Math.min((FW - 80) / (maxX - minX || 1), (FH - 70) / (maxY - minY || 1));
+    const ox = (FW - (maxX - minX) * k) / 2, oy = (FH - (maxY - minY) * k) / 2;
+    return pts.map(p => [ox + (p[0] - minX) * k, FH - (oy + (p[1] - minY) * k)]);
+  }
+  function labelSVG(p, q, center, text, opts = {}) {
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    let nx = -(q[1] - p[1]), ny = q[0] - p[0];
+    const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    if ((mx - center[0]) * nx + (my - center[1]) * ny < 0) { nx = -nx; ny = -ny; }
+    const off = opts.inside ? 0 : 18, x = mx + nx * off, y = my + ny * off;
+    const w = Math.max(26, text.replace(/<[^>]+>/g, '').length * 9 + 14);
+    const cls = 'lab' + (opts.tap != null ? ' tap' : '') + (opts.q ? ' q' : '');
+    return `<g class="${cls}"${opts.tap != null ? ` data-v="${opts.tap}" role="button" aria-label="Use ${text.replace(/<[^>]+>/g, '')}"` : ''}><rect x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="8"/><text x="${x}" y="${y}">${text}</text></g>`;
+  }
+  function raSVG(v, p, q) {
+    const u = [p[0] - v[0], p[1] - v[1]], w = [q[0] - v[0], q[1] - v[1]];
+    const lu = Math.hypot(...u), lw = Math.hypot(...w), s = 12;
+    const a = [v[0] + u[0] / lu * s, v[1] + u[1] / lu * s], b = [v[0] + w[0] / lw * s, v[1] + w[1] / lw * s];
+    return `<path class="ra" d="M${a[0]},${a[1]} L${a[0] + b[0] - v[0]},${a[1] + b[1] - v[1]} L${b[0]},${b[1]}"/>`;
+  }
+  const sideTxt = sq => { const r = isqrt(sq); return r * r === sq ? String(r) : '√' + sq; };
+  function pythFigure(T) {
+    let s = `<svg class="fig" viewBox="0 0 ${FW} ${FH}" role="img" aria-label="Triangle">`;
+    const qText = T.checked ? sideTxt(T.target) : '?';
+    if (T.sub === 'missing') {
+      const la = Math.sqrt(T.sq[0]), lb = Math.sqrt(T.sq[1]);
+      let raw = [[0, 0], [la, 0], [0, lb]];
+      if (T.flip) raw = raw.map(p => [-p[0], p[1]]);
+      raw = raw.map(p => [p[0] * Math.cos(T.rot) - p[1] * Math.sin(T.rot), p[0] * Math.sin(T.rot) + p[1] * Math.cos(T.rot)]);
+      const P = fitPts(raw), c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+      s += `<polygon class="tri" points="${P.map(p => p.join(',')).join(' ')}"/>` + raSVG(P[0], P[1], P[2]);
+      const sides = [[P[0], P[1], 0], [P[0], P[2], 1], [P[1], P[2], 2]];
+      sides.forEach(([p, q, i]) => {
+        s += i === T.unk ? labelSVG(p, q, c, qText, { q: true }) : labelSVG(p, q, c, sideTxt(T.sq[i]), { tap: i });
+      });
+    } else if (T.sub === 'rect') {
+      const a = Math.sqrt(T.sq[0]), b = Math.sqrt(T.sq[1]);
+      const P = fitPts([[0, 0], [a, 0], [a, b], [0, b]]), c = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
+      s += `<polygon class="tri" points="${P.map(p => p.join(',')).join(' ')}"/><line class="seg" x1="${P[0][0]}" y1="${P[0][1]}" x2="${P[2][0]}" y2="${P[2][1]}"/>` + raSVG(P[1], P[0], P[2]);
+      s += labelSVG(P[0], P[1], c, sideTxt(T.sq[0]), { tap: 0 }) + labelSVG(P[1], P[2], c, sideTxt(T.sq[1]), { tap: 1 });
+      const mid = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
+      s += labelSVG(P[0], P[2], [mid[0] + 40, mid[1] + 40], qText, { q: true });
+    } else {
+      const equi = T.sub === 'equi';
+      const half = equi ? T.a / 2 : T.half, h = Math.sqrt(T.target);
+      const P = fitPts([[0, 0], [2 * half, 0], [half, h]]), foot = [(P[0][0] + P[1][0]) / 2, P[0][1]];
+      const c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+      s += `<polygon class="tri" points="${P.map(p => p.join(',')).join(' ')}"/><line class="dash" x1="${P[2][0]}" y1="${P[2][1]}" x2="${foot[0]}" y2="${foot[1]}"/>` + raSVG(foot, P[1], P[2]);
+      const legT = equi ? String(T.a) : sideTxt(T.legSq), baseT = equi ? String(T.a) : String(2 * T.half);
+      s += labelSVG(P[0], P[2], c, legT, { tap: 0 }) + labelSVG(P[1], P[2], c, legT, { tap: 0 }) + labelSVG(P[0], P[1], c, baseT, { tap: 1 });
+      s += labelSVG(foot, P[2], foot, T.checked ? 'h = ' + qText : 'h = ?', { q: true, inside: true });
+    }
+    return s + '</svg>';
+  }
+  function pythGridSVG(T) {
+    const { A, B } = T;
+    let inner = `<line class="seg" x1="${sx(A.x)}" y1="${sy(A.y)}" x2="${sx(B.x)}" y2="${sy(B.y)}"/>`;
+    if (T.checked) {
+      const K = { x: B.x, y: A.y };
+      inner += `<line class="helper" x1="${sx(A.x)}" y1="${sy(A.y)}" x2="${sx(K.x)}" y2="${sy(K.y)}"/><line class="helper" x1="${sx(K.x)}" y1="${sy(K.y)}" x2="${sx(B.x)}" y2="${sy(B.y)}"/>`;
+      inner += `<text class="hlab" x="${(sx(A.x) + sx(K.x)) / 2}" y="${sy(A.y) + (B.y > A.y ? 15 : -7)}" text-anchor="middle">${Math.abs(B.x - A.x)}</text>`;
+      inner += `<text class="hlab" x="${sx(K.x) + (B.x > A.x ? 7 : -7)}" y="${(sy(K.y) + sy(B.y)) / 2 + 4}" text-anchor="${B.x > A.x ? 'start' : 'end'}">${Math.abs(B.y - A.y)}</text>`;
+    }
+    inner += ptSVG(A, 'A') + ptSVG(B, 'B');
+    return gridSVG(inner);
+  }
+  /* ---------- calculator: digits, + − × ÷, ( ), x², √ ---------- */
+  function evalExpr(src) {
+    let i = 0;
+    const peek = () => src[i];
+    const num = () => { const m = /^\d+(\.\d+)?|^\.\d+/.exec(src.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+    function primary() {
+      const c = peek();
+      if (c === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
+      if (c === '√') { i++; return Math.sqrt(power()); }
+      return num();
+    }
+    function power() { let v = primary(); while (peek() === '²') { i++; v = v * v; } return v; }
+    function unary() { if (peek() === '−') { i++; return -unary(); } return power(); }
+    function term() {
+      let v = unary();
+      for (;;) {
+        const c = peek();
+        if (c === '×') { i++; v *= unary(); }
+        else if (c === '÷') { i++; v /= unary(); }
+        else if (c === '(' || c === '√') v *= unary();   // 2√3, 2(4+1)
+        else return v;
+      }
+    }
+    function expr() {
+      let v = term();
+      for (;;) {
+        const c = peek();
+        if (c === '+') { i++; v += term(); } else if (c === '−') { i++; v -= term(); } else return v;
+      }
+    }
+    try { if (!src) return null; const v = expr(); return i === src.length ? v : null; } catch (e) { return null; }
+  }
+  // a calculator result: exact integer, exact root (√41) or a decimal
+  function niceResult(v) {
+    if (v == null) return null;
+    if (!isFinite(v) || isNaN(v)) return { html: 'not a real number', copy: null };
+    const r = Math.round(v);
+    if (Math.abs(v - r) < 1e-9) return { html: fmt(r), copy: String(r) };
+    const s2 = v * v, n = Math.round(s2);
+    if (v > 0 && Math.abs(s2 - n) < 1e-7 * Math.max(1, n) && isqrt(n) ** 2 !== n) return { html: `${sqrtH(n)} ≈ ${fmtNum(+v.toFixed(3))}`, copy: '√' + n };
+    return { html: fmtNum(+v.toFixed(4)), copy: String(+v.toFixed(3)) };
+  }
+  const calcH = s => s ? s.replace(/([+−×÷])/g, ' $1 ').replace(/²/g, '<sup>2</sup>') : '<span class="ph">tap the keys to calculate</span>';
+  // answer like "13", "√41", "2√3" or "6.4"
+  function parseAns(t) {
+    const m = /^(\d+(?:\.\d+)?)?(?:√(\d+))?$/.exec(t || '');
+    if (!m || (!m[1] && !m[2])) return null;
+    const c = m[1] != null ? parseFloat(m[1]) : 1, n = m[2] != null ? +m[2] : null;
+    return { c, n, dec: m[1] != null && m[1].includes('.'), value: n == null ? c : c * Math.sqrt(n) };
+  }
+  function ansOk(t, target) {
+    const p = parseAns(t);
+    if (!p) return null;
+    if (!p.dec) return (p.n == null ? p.c * p.c : p.c * p.c * p.n) === target;
+    return Math.abs(p.value - Math.sqrt(target)) <= 0.01;
+  }
+  const ansH = t => t ? t.replace(/√(\d*)/, (_, d) => sqrtH(d || '&nbsp;')) : '<span class="ph">your answer</span>';
+
+  /* ---------- task flow ---------- */
+  let T = null;
+  // variety: the task type just seen, and types seen often lately, get a smaller chance (never zero)
+  const RECENT = [];
+  function varied(base, fam) {
+    const last = RECENT.slice().reverse().find(k => k.startsWith(fam + ':'));
+    const recent = RECENT.slice(-6), w = {};
+    for (const k in base) {
+      const key = fam + ':' + k;
+      w[k] = base[k] * (key === last ? 0.15 : 1) * Math.pow(0.6, recent.filter(x => x === key).length);
+    }
+    return w;
+  }
+  function pickTask() {
+    const fams = RECENT.slice(-2).map(k => k.split(':')[0]);
+    const pBuild = fams.length === 2 && fams[0] === fams[1] ? (fams[0] === 'build' ? 0.2 : 0.8) : 0.5;
+    const t = coin(pBuild) ? genBuild(wpick(varied(BUILD_W, 'build'))) : genPyth(wpick(varied(PY_W, 'pyth')));
+    RECENT.push(t.kind + ':' + t.sub);
+    if (RECENT.length > 12) RECENT.shift();
+    return t;
+  }
+  function newTask() {
+    T = pickTask();
+    T.no = S.n + 1;
+    T.checked = false;
+    render();
+  }
+  const card = document.getElementById('card');
+
+  function render() {
+    let h = `<div class="eyebrow"><b>Task ${T.no}</b></div>`;
+    if (T.kind === 'build') {
+      h += `<h2 class="prompt">${buildPrompt(T)}</h2>`;
+      h += `<div class="given"><span>${ptH('A', T.A)}</span><span>${ptH('B', T.B)}</span></div>`;
+      h += `<div class="fig-wrap ${T.checked ? '' : 'tapgrid'}" id="fig">${buildSVG()}</div>`;
+      if (!T.checked) h += `<p class="hint" id="why">${T.C ? 'Tap another point to move C.' : 'Tap a grid point to place C.'}</p><button class="btn" type="button" id="checkBtn" ${T.C ? '' : 'disabled'}>Check</button>`;
+    } else if (T.sub === 'converse') {
+      h += `<h2 class="prompt">Is a triangle with these sides a right triangle?</h2>`;
+      h += `<div class="sides">${T.sides.map(sq => `<span>${lenH(sq)}</span>`).join('')}</div>`;
+      if (!T.checked) h += calcBoxH() + keysH() + `<div class="yn"><button class="ynb" type="button" data-yn="1" aria-pressed="${T.answer === true}">Yes, it is right-angled</button><button class="ynb" type="button" data-yn="0" aria-pressed="${T.answer === false}">No, it isn’t</button></div><button class="btn" type="button" id="checkBtn" ${T.answer == null ? 'disabled' : ''}>Check</button>`;
+    } else {
+      const prompts = {
+        grid: 'How long is segment AB? Use the grid.',
+        missing: 'Find the length of the side marked ?',
+        rect: 'Find the length of the diagonal of the rectangle.',
+        iso: 'The triangle is isosceles. Find its height h.',
+        equi: 'The triangle is equilateral. Find its height h.'
+      };
+      h += `<h2 class="prompt">${prompts[T.sub]}</h2>`;
+      if (T.sub === 'grid') h += `<div class="given"><span>${ptH('A', T.A)}</span><span>${ptH('B', T.B)}</span></div>`;
+      h += `<div class="fig-wrap" id="fig">${T.sub === 'grid' ? pythGridSVG(T) : pythFigure(T)}</div>`;
+      if (!T.checked) {
+        h += calcBoxH();
+        h += `<div class="ansrow"><button class="box ans ${T.focus === 'ans' ? 'focus' : ''}" type="button" id="ansBox"><span class="lbl">${T.sub === 'iso' || T.sub === 'equi' ? 'h' : '?'} =</span><span class="val">${ansH(T.ans)}</span></button><button class="btn chk" type="button" id="checkBtn">Check</button></div>`;
+        h += `<p class="hint" id="why">${T.focus === 'ans' ? 'Type your answer. A root can stay as a root, e.g. √41 or 2√3.' : 'Use the calculator, then tap “→ answer” or type the answer in the box.'}</p>`;
+        h += keysH();
+      }
+    }
+    if (T.checked) h += feedbackH();
+    card.innerHTML = h;
+    bind();
+    renderStats();
+  }
+  function calcBoxH() {
+    const r = niceResult(evalExpr(T.calc));
+    return `<button class="box calcbox ${T.focus === 'calc' ? 'focus' : ''}" type="button" id="calcBox"><span class="cx">${calcH(T.calc)}</span><span class="cr ${T.calcDone ? 'done' : ''}">${r ? '= ' + r.html : '&nbsp;'}</span></button>`;
+  }
+  function keysH() {
+    const ansMode = T.focus === 'ans';
+    const k = (v, label, cls = '', opOnly = false) => `<button class="key ${cls}" type="button" data-k="${v}" ${ansMode && opOnly ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="keys">
+      ${k('7', '7')}${k('8', '8')}${k('9', '9')}${k('÷', '÷', 'op', true)}${k('back', '⌫', 'fn')}
+      ${k('4', '4')}${k('5', '5')}${k('6', '6')}${k('×', '×', 'op', true)}${k('(', '(', 'op', true)}
+      ${k('1', '1')}${k('2', '2')}${k('3', '3')}${k('−', '−', 'op', true)}${k(')', ')', 'op', true)}
+      ${k('0', '0')}${k('.', '.')}${k('²', 'x<sup>2</sup>', 'op', true)}${k('+', '+', 'op', true)}${k('√', '√', 'op')}
+      ${k('clear', 'C', 'fn')}${k('=', '=', 'eq wide', true)}${T.focus === 'calc' && T.kind === 'pyth' && T.sub !== 'converse' ? k('toAns', '→ answer', 'fn wide') : k('', '', 'blank wide', true)}
+    </div>`;
+  }
+  function buildSVG() {
+    const { A, B, C } = T;
+    let inner = '';
+    if (T.checked) inner += buildGuides(T);
+    if (C) inner += polySVG([A, B, C], T.checked ? (T.res.ok ? 'ok' : 'bad') : '');
+    else inner += `<line class="seg" x1="${sx(A.x)}" y1="${sy(A.y)}" x2="${sx(B.x)}" y2="${sy(B.y)}"/>`;
+    if (T.checked) inner += T.sols.map(p => `<circle class="sol" cx="${sx(p.x)}" cy="${sy(p.y)}" r="6"/>`).join('');
+    inner += ptSVG(A, 'A') + ptSVG(B, 'B');
+    if (C) inner += ptSVG(C, 'C', T.checked ? (T.res.ok ? 'ok' : 'bad') : 'c');
+    return gridSVG(inner);
+  }
+  function feedbackH() {
+    const r = T.res;
+    return `<div class="fb ${r.ok ? 'ok' : 'bad'}"><div class="fb-head"><span>${r.ok ? 'Correct!' : 'Not quite'}</span><span>${r.pts > 0 ? '+' : '−'}${Math.abs(r.pts)} pts</span></div>${r.html}</div><button class="btn" type="button" id="nextBtn">Next task →</button>`;
+  }
+
+  /* ---------- interaction ---------- */
+  function warn(t) { const w = document.getElementById('why'); if (w) { w.innerHTML = t; w.classList.add('warn'); } }
+  function bind() {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    on('checkBtn', check);
+    const nb = document.getElementById('nextBtn');
+    if (nb) { nb.addEventListener('click', newTask); nb.focus({ preventScroll: true }); }
+    if (T.checked) return;
+    if (T.kind === 'build') {
+      const fig = document.getElementById('fig');
+      fig.addEventListener('pointerdown', e => {
+        const r = fig.querySelector('svg').getBoundingClientRect();
+        const x = Math.round(GX0 + ((e.clientX - r.left) / r.width * GW - PAD) / CELL);
+        const y = Math.round(GY1 - ((e.clientY - r.top) / r.height * GH - PAD) / CELL);
+        const p = { x: Math.max(GX0, Math.min(GX1, x)), y: Math.max(GY0, Math.min(GY1, y)) };
+        if ((p.x === T.A.x && p.y === T.A.y) || (p.x === T.B.x && p.y === T.B.y)) return warn('C has to be a different point from A and B.');
+        T.C = p; render();
+      });
+      return;
+    }
+    card.querySelectorAll('[data-yn]').forEach(b => b.addEventListener('click', () => { T.answer = b.dataset.yn === '1'; render(); }));
+    on('calcBox', () => { T.focus = 'calc'; render(); });
+    on('ansBox', () => { T.focus = 'ans'; render(); });
+    // tapping a side length on the drawing types it into the calculator
+    card.querySelectorAll('.lab.tap').forEach(g => g.addEventListener('click', () => {
+      const i = +g.dataset.v;
+      const sq = T.sub === 'iso' || T.sub === 'equi' ? T.knowns[i].sq : T.sq[i];
+      const t = sideTxt(sq);
+      T.focus = 'calc';
+      if (T.calcDone) { T.calc = ''; T.calcDone = false; }
+      T.calc += t.startsWith('√') ? `√(${t.slice(1)})` : t;
+      render();
+    }));
+    card.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => keyIn(b.dataset.k)));
+  }
+  function keyIn(k) {
+    if (!k || T.checked) return;
+    if (T.focus === 'ans') {
+      let t = T.ans;
+      if (k === 'back') t = t.slice(0, -1);
+      else if (k === 'clear') t = '';
+      else if (k === '√') { if (!t.includes('√') && !t.includes('.')) t += '√'; }
+      else if (k === '.') { if (!t.includes('.') && !t.includes('√') && /\d$/.test(t)) t += '.'; }
+      else if (/\d/.test(k) && t.length < 8) t += k;
+      T.ans = t;
+      return render();
+    }
+    let s = T.calc;
+    const isOp = /^[+−×÷²)]$/.test(k);
+    if (k === 'toAns') {
+      const r = niceResult(evalExpr(s));
+      if (r && r.copy) { T.ans = r.copy; T.focus = 'ans'; }
+      return render();
+    }
+    if (k === '=') { T.calcDone = evalExpr(s) != null; return render(); }
+    if (T.calcDone) {
+      // after "=", an operator keeps working with the result, a digit starts over
+      if (isOp && s) s = '(' + s + ')';
+      else if (k !== 'back' && k !== 'clear') s = '';
+      T.calcDone = false;
+    }
+    if (k === 'back') s = s.endsWith('√(') ? s.slice(0, -2) : s.slice(0, -1);
+    else if (k === 'clear') s = '';
+    else if (k === '√') s += '√(';
+    else if (s.length < 40) s += k;
+    T.calc = s;
+    render();
+  }
+
+  function check() {
+    if (T.checked) return;
+    let ok, html;
+    if (T.kind === 'build') {
+      if (!T.C) return;
+      ok = okC(T, T.C);
+      const n = T.sols.length;
+      html = (ok ? '' : `<p>${buildFail(T, T.C)}</p>`) + `<p>${buildWhy(T)}</p><p>Green circles show every grid point that works (${n}).</p>`;
+    } else if (T.sub === 'converse') {
+      if (T.answer == null) return;
+      ok = T.answer === T.isRight;
+      const srt = T.sides.slice().sort((a, b) => a - b);
+      html = `<p>The longest side is ${lenH(srt[2])}, and ${M_(`${lenTxtH(srt[2])}² = ${srt[2]}`)}. The squares of the other two sides add up to ${M_(`${srt[0]} + ${srt[1]} = ${srt[0] + srt[1]}`)}.</p><p>${T.isRight ? 'They are equal, so the triangle is right-angled (converse of Pythagoras).' : 'They are not equal, so the triangle is not right-angled.'}</p>`;
+    } else {
+      if (!T.ans) { T.focus = 'ans'; render(); return warn('Type your answer in the box first.'); }
+      ok = ansOk(T.ans, T.target);
+      if (ok == null) return warn('That answer is not finished. Examples: 13, √41, 2√3, 6.4.');
+      const exact = isqrt(T.target) ** 2 === T.target;
+      html = `<p>Your answer: ${M_(ansH(T.ans))}</p><p class="calc">${solutionH()}</p><p>${pythWhy()}</p>`;
+      if (ok && !exact && parseAns(T.ans).dec) html += `<p>Exact value: ${M_(lenH(T.target))}.</p>`;
+    }
+    const pts = ok ? 10 : -5;
+    T.checked = true; T.res = { ok, pts, html };
+    S.n++; S.score += pts;
+    if (ok) { S.ok++; S.streak++; } else { S.bad++; S.streak = 0; }
+    S.best = Math.max(S.best, S.score); save();
+    floatDelta(pts);
+    render();
+  }
+  const lenTxtH = sq => isqrt(sq) ** 2 === sq ? String(isqrt(sq)) : `(${sqrtH(sq)})`;
+  // the worked solution, e.g. "? = √(5² + 12²) = √(25 + 144) = √169 = 13"
+  function solutionH() {
+    let a, b, op;
+    switch (T.sub) {
+      case 'grid': a = (T.B.x - T.A.x) ** 2; b = (T.B.y - T.A.y) ** 2; op = '+'; break;
+      case 'missing': if (T.hyp) { a = T.sq[0]; b = T.sq[1]; op = '+'; } else { a = T.sq[2]; b = T.sq[T.unk === 0 ? 1 : 0]; op = '−'; } break;
+      case 'rect': a = T.sq[0]; b = T.sq[1]; op = '+'; break;
+      case 'iso': a = T.legSq; b = T.half * T.half; op = '−'; break;
+      case 'equi': a = T.a * T.a; b = (T.a / 2) ** 2; op = '−'; break;
+    }
+    const R = op === '+' ? a + b : a - b, q = T.sub === 'iso' || T.sub === 'equi' ? 'h' : '?';
+    const sqTerm = s => `${lenTxtH(s)}²`;
+    let s = `${q} = √(${sqTerm(a)} ${op} ${sqTerm(b)}) = √(${a} ${op} ${b}) = ${sqrtH(R)}`;
+    if (isqrt(R) ** 2 === R) s += ` = ${isqrt(R)}`;
+    else s += ` ≈ ${fmtNum(+Math.sqrt(R).toFixed(2))}`;
+    return s;
+  }
+  function pythWhy() {
+    switch (T.sub) {
+      case 'grid': return `Go across ${Math.abs(T.B.x - T.A.x)} and up or down ${Math.abs(T.B.y - T.A.y)} squares. These are the legs of a right triangle, and AB is its hypotenuse, so we add the squares.`;
+      case 'missing': return T.hyp ? 'The missing side is opposite the right angle, so it is the hypotenuse: c² = a² + b² (add).' : 'The missing side touches the right angle, so it is a leg: a² = c² − b² (subtract from the hypotenuse).';
+      case 'rect': return 'The diagonal cuts the rectangle into two right triangles. The sides of the rectangle are the legs, the diagonal is the hypotenuse.';
+      case 'iso': return `The height cuts the base in half, so the right triangle has legs ${T.half} (half of ${2 * T.half}) and h, and hypotenuse ${lenH(T.legSq)}: h² = ${lenTxtH(T.legSq)}² − ${T.half}².`;
+      case 'equi': return `The height cuts the base in half, so the right triangle has legs ${T.a / 2} (half of ${T.a}) and h, and hypotenuse ${T.a}: h² = ${T.a}² − ${T.a / 2}².`;
+    }
+  }
+
+  /* ---------- score ---------- */
+  function renderStats() {
+    document.getElementById('score').textContent = S.score;
+    document.getElementById('stats').innerHTML = `<span>streak <b>${S.streak}</b></span><span>correct <b>${S.ok}</b></span><span>wrong <b>${S.bad}</b></span><span>best <b>${S.best}</b></span>`;
+  }
+  function floatDelta(p) {
+    const el = document.createElement('span');
+    el.className = 'delta ' + (p > 0 ? 'up' : 'down');
+    el.textContent = (p > 0 ? '+' : '−') + Math.abs(p);
+    document.getElementById('scoreBox').appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+  document.addEventListener('keydown', e => {
+    if (!T) return;
+    if (e.key === 'Enter' && T.checked) { e.preventDefault(); newTask(); return; }
+    if (T.kind !== 'pyth' || T.checked) return;
+    const map = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')', '.': '.', ',': '.', '^': '²', 'r': '√', 'Backspace': 'back', 'Escape': 'clear' };
+    if (/^\d$/.test(e.key)) keyIn(e.key);
+    else if (map[e.key]) { e.preventDefault(); keyIn(map[e.key]); }
+    else if (e.key === 'Enter' && !e.target.closest('button')) {
+      e.preventDefault();
+      if (T.focus === 'ans') check(); else keyIn('=');
+    }
+  });
+
+  newTask();
+})();
+</script>
+</body>
+</html>

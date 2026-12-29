@@ -15,5 +15,6 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server
+COPY games ./games
 EXPOSE 3000
 CMD ["node", "server/index.ts"]

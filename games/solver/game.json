@@ -1,0 +1,25 @@
+{
+  "id": "solver",
+  "title": {
+    "en": "Equation Solver",
+    "pl": "Equation Solver"
+  },
+  "summary": {
+    "en": "Choose what to do to both sides of the equation. The app does the arithmetic, you decide the steps until x stands alone.",
+    "pl": "Wybierasz, co zrobić z obiema stronami równania. Aplikacja liczy, a Ty decydujesz o krokach, aż x zostanie sam."
+  },
+  "language": "en",
+  "topics": [
+    "linear-equations"
+  ],
+  "levels": [
+    "year-8",
+    "year-9",
+    "year-10"
+  ],
+  "duration_min": 15,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}

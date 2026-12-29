@@ -1,0 +1,27 @@
+{
+  "id": "number-line",
+  "title": {
+    "en": "Number Line",
+    "pl": "Oś liczbowa"
+  },
+  "summary": {
+    "en": "Step-by-step practice on the number line: read, place and compare numbers. +10 for a correct answer, −5 for a wrong one.",
+    "pl": "Ćwiczenia krok po kroku na osi liczbowej: odczytywanie, zaznaczanie i porównywanie liczb."
+  },
+  "language": "en",
+  "topics": [
+    "number-line",
+    "negative-numbers",
+    "decimals"
+  ],
+  "levels": [
+    "year-6",
+    "year-7",
+    "year-8"
+  ],
+  "duration_min": 15,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}

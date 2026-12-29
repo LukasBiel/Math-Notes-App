@@ -174,6 +174,18 @@ app.post('/api/sync', bodyLimit({ maxSize: 50 * 1024 * 1024 }), async (c) => {
 // strona klasy dla uczniów (publiczna) + panel /api/site
 registerSite(app, db, requireAdmin, { siteHost: (process.env.SITE_HOST ?? '').trim().toLowerCase() });
 
+// gry online z folderu games/ (/play/<id>/…): zawsze odizolowane – bez dostępu do aplikacji, ciasteczek i notatek
+app.use('/play/*', async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "sandbox allow-scripts allow-popups allow-modals allow-pointer-lock; frame-ancestors 'self'");
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Cache-Control', 'no-cache');
+});
+// link „← Games” w grach zamyka okno gry (patrz games/games.html)
+app.get('/play/:id/games.html', serveStatic({ path: './games/games.html' }));
+app.use('/play/*', serveStatic({ root: './games', rewriteRequestPath: (p) => p.replace(/^\/play/, '') }));
+app.get('/play/*', (c) => c.text('Not found', 404));
+
 app.get('/health', (c) => c.text('ok'));
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 

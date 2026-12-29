@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Interpolate</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js"></script>
+</head>
+
+<body>
+    <!-- Menu Glowne -->
+    <div id="main-menu">
+        <h1 class="game-title">INTERPOLATE</h1>
+        <p class="game-subtitle">// RIDE THE FUNCTION //</p>
+        <div id="menu-stats"></div>
+        <div id="level-list"></div>
+    </div>
+
+    <!-- Ekran Gry - Layout Sidebar -->
+    <div id="game-container" class="hidden">
+        <!-- Lewy panel z kontrolkami -->
+        <div id="sidebar">
+            <div id="level-indicator">
+                <span id="back-to-menu" title="Back to menu">&lt; MENU</span>
+                <span>LEVEL <span id="level-number">1</span></span>
+            </div>
+
+            <!-- Kontener na formuly (dynamicznie generowany) -->
+            <div id="formulas-container">
+                <!-- Dla zwyklych poziomow: jedno pole -->
+                <div id="single-formula-container">
+                    <div class="formula-display active" data-index="0">
+                        <span class="formula-label">f(x) = </span>
+                        <span class="formula-text"></span>
+                    </div>
+                </div>
+
+                <!-- Dla poziomow z przedzialami: wiele pol -->
+                <div id="interval-formulas-container" class="hidden">
+                    <!-- Generowane dynamicznie -->
+                </div>
+
+                <!-- Dla poziomów z blokadą analityczną -->
+                <div id="blockade-container" class="hidden">
+                    <div class="formula-display blockade-formula" data-type="blockade">
+                        <span class="formula-label" style="color: #ffaa00;">Barrier y = </span>
+                        <span class="formula-text"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontener na parametry -->
+            <div id="parameter-container" class="hidden">
+                <div class="parameter-header">
+                    <span class="parameter-label">Parameter <span id="param-name">a</span>:</span>
+                </div>
+                <div id="parameter-values">
+                    <!-- Generowane dynamicznie -->
+                </div>
+            </div>
+
+            <div id="controls-container">
+                <button id="play-btn">PLAY</button>
+                <button id="stop-btn" disabled>⏹</button>
+                <button id="restart-btn" disabled>🔄</button>
+            </div>
+
+            <div id="pickup-counter">
+                <span id="collected-count">0</span> / <span id="total-count">0</span>
+            </div>
+
+            <div id="keyboard-container"></div>
+        </div>
+
+        <!-- Prawy obszar z canvasem -->
+        <div id="canvas-area">
+            <div id="canvas-container"></div>
+        </div>
+
+        <!-- Ekran wygranej -->
+        <div id="win-screen" class="hidden">
+            <h1>LEVEL CLEARED</h1>
+            <p class="win-subtitle">// SYSTEM HACKED //</p>
+
+            <div id="score-display" class="hidden">
+                <div class="score-grid">
+                    <div class="score-row">
+                        <span class="score-icon">&#9201;</span>
+                        <span class="score-cat">TIME</span>
+                        <span class="score-stars" id="score-time-stars"></span>
+                        <span class="score-val" id="score-time-val"></span>
+                    </div>
+                    <div class="score-row">
+                        <span class="score-icon">&#9881;</span>
+                        <span class="score-cat">PREC.</span>
+                        <span class="score-stars" id="score-acc-stars"></span>
+                        <span class="score-val" id="score-acc-val"></span>
+                    </div>
+                    <div class="score-row">
+                        <span class="score-icon">&#9998;</span>
+                        <span class="score-cat">FORM.</span>
+                        <span class="score-stars" id="score-formula-stars"></span>
+                        <span class="score-val" id="score-formula-val"></span>
+                    </div>
+                </div>
+                <div class="score-total-row">
+                    <span class="score-total-stars" id="score-total-stars"></span>
+                    <span class="score-total-pts" id="score-total-pts"></span>
+                </div>
+            </div>
+
+            <button id="next-level-btn">NEXT &gt;&gt;</button>
+            <button id="win-menu-btn" class="secondary-btn">MAIN MENU</button>
+            <button id="win-close-btn" class="secondary-btn">CLOSE &amp; WATCH</button>
+        </div>
+
+        <!-- Ekran przegranej -->
+        <div id="lose-screen" class="hidden">
+            <h1 id="lose-title">CRASH!</h1>
+            <p id="lose-reason"></p>
+            <button id="retry-btn">TRY AGAIN</button>
+        </div>
+    </div>
+
+    <!-- Przyciski NAUKA / HELP - stały prawy górny róg -->
+    <div id="panel-buttons">
+        <button class="panel-toggle-btn" id="nauka-btn">LEARN</button>
+        <button class="panel-toggle-btn" id="help-btn">HELP</button>
+    </div>
+
+    <!-- Panel boczny: LEARN -->
+    <div id="panel-nauka" class="side-panel">
+        <div class="panel-header">
+            <span>LEARN</span>
+            <button class="panel-close" id="nauka-close">&#10005;</button>
+        </div>
+        <div class="panel-content">
+
+            <div class="theory-card">
+                <div class="theory-card-title">Linear Function</div>
+                <div class="theory-card-formula">f(x) = ax + b</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-name">a</span> &mdash; slope (rate of change)<br>
+                        <span class="tp-detail">a &gt; 0 → rises &nbsp;|&nbsp; a &lt; 0 → falls &nbsp;|&nbsp; a = 0 → horizontal line<br>larger |a|, steeper the graph</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">b</span> &mdash; y-intercept<br>
+                        <span class="tp-detail">crosses the Y-axis at (0,&nbsp;b)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Quadratic Function</div>
+                <div class="theory-card-formula">f(x) = ax&sup2; + bx + c</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-name">a</span> &mdash; parabola shape<br>
+                        <span class="tp-detail">a &gt; 0 → opens up (&#8746;) &nbsp;|&nbsp; a &lt; 0 → opens down (&#8745;)<br>larger |a|, narrower the parabola</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">b</span> &mdash; shifts parabola horizontally<br>
+                        <span class="tp-detail">vertex x = &minus;b / (2a)</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">c</span> &mdash; constant term<br>
+                        <span class="tp-detail">crosses the Y-axis at (0,&nbsp;c)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Absolute Value</div>
+                <div class="theory-card-formula">|x| = x &nbsp;for x &ge; 0<br>|x| = &minus;x &nbsp;for x &lt; 0</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-name">|x|</span><br>
+                        <span class="tp-detail">V-shape graph, symmetric about the Y-axis, vertex at (0, 0)</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">|x &minus; p|</span><br>
+                        <span class="tp-detail">shifts the V vertex to x = p</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">a &middot; |x &minus; p| + q</span><br>
+                        <span class="tp-detail"><em>a</em> &mdash; arm width (|a| &gt; 1 → narrower, |a| &lt; 1 → wider)<br>
+                        a &lt; 0 → inverted V (vertex at top)<br>
+                        <em>p</em> &mdash; shift right &nbsp;|&nbsp; <em>q</em> &mdash; shift up</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-detail">Common shapes: V, &#8743;, shifted V, wide/narrow arms</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Panel boczny: HELP -->
+    <div id="panel-help" class="side-panel">
+        <div class="panel-header">
+            <span>HELP</span>
+            <button class="panel-close" id="help-close">&#10005;</button>
+        </div>
+        <div class="panel-content">
+
+            <div class="theory-card">
+                <div class="theory-card-title">How to play</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-detail">Type a function formula using the on-screen keyboard and press PLAY. Your character rides along the graph. Collect all checkpoints and reach the goal.</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">Tolerance: always 0.1</span><br>
+                        <span class="tp-detail">Your character must be within <strong>0.1 units</strong> of the graph to collect a checkpoint. The closer to the curve, the higher the precision score.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Interval levels</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-detail">You have multiple formula fields — each one applies to a separate interval on the X-axis. Your character automatically switches between functions based on their X position. Every interval must be filled for the character to complete the route.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Parameter levels</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-detail">One formula contains a parameter (e.g. <em>a</em>). You choose its value from the available options — each value spawns a separate character on screen. <strong>All characters must reach the goal.</strong> Find a formula that works for all values at once.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Barrier levels</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-detail">You enter two formulas: one for your character's path, one for the <span style="color:#ffaa00">barrier</span>. The barrier is a curve your character cannot cross — and it stops incoming lasers. A well-placed barrier can shield you from hazards.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theory-card">
+                <div class="theory-card-title">Final Score</div>
+                <div class="theory-card-body">
+                    <div class="theory-param">
+                        <span class="tp-name">&#9201; Time</span><br>
+                        <span class="tp-detail">The faster you complete the level, the more points. Measured from PLAY until the last checkpoint is collected.</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">&#9881; Precision</span><br>
+                        <span class="tp-detail">How close your character was to the graph when collecting checkpoints. Perfect hit = maximum bonus. Even a small offset cuts the score significantly.</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-name">&#9998; Formula</span><br>
+                        <span class="tp-detail">Shorter and simpler formula = more points. Elegance is rewarded — don't write more than you need.</span>
+                    </div>
+                    <div class="theory-param">
+                        <span class="tp-detail">Stars (&#9733;&#9733;&#9733;) summarize each category. Total points across all levels are shown in the main menu.</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="scoring_data.js"></script>
+    <script src="levels.js"></script>
+    <script src="engine.js"></script>
+    <script src="keyboard.js"></script>
+    <script src="sketch.js"></script>
+    <script>
+        (function () {
+            function togglePanel(panelId, btnId) {
+                const panel = document.getElementById(panelId);
+                const btn = document.getElementById(btnId);
+                const otherId = panelId === 'panel-nauka' ? 'panel-help' : 'panel-nauka';
+                const otherBtnId = btnId === 'nauka-btn' ? 'help-btn' : 'nauka-btn';
+                const isOpen = panel.classList.contains('open');
+                document.getElementById(otherId).classList.remove('open');
+                document.getElementById(otherBtnId).classList.remove('active');
+                if (isOpen) {
+                    panel.classList.remove('open');
+                    btn.classList.remove('active');
+                } else {
+                    panel.classList.add('open');
+                    btn.classList.add('active');
+                }
+            }
+            document.getElementById('nauka-btn').addEventListener('click', () => togglePanel('panel-nauka', 'nauka-btn'));
+            document.getElementById('help-btn').addEventListener('click', () => togglePanel('panel-help', 'help-btn'));
+            document.getElementById('nauka-close').addEventListener('click', () => {
+                document.getElementById('panel-nauka').classList.remove('open');
+                document.getElementById('nauka-btn').classList.remove('active');
+            });
+            document.getElementById('help-close').addEventListener('click', () => {
+                document.getElementById('panel-help').classList.remove('open');
+                document.getElementById('help-btn').classList.remove('active');
+            });
+        })();
+    </script>
+</body>
+
+</html>

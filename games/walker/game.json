@@ -1,0 +1,27 @@
+{
+  "id": "walker",
+  "title": {
+    "en": "Number Line Walker",
+    "pl": "Number Line Walker"
+  },
+  "summary": {
+    "en": "Walk along the number line to mark numbers, find where roots and fractions sit, and pull a rope to draw inequalities.",
+    "pl": "Spacer po osi liczbowej: zaznaczanie liczb, pierwiastków i ułamków, nierówności rysowane liną."
+  },
+  "language": "en",
+  "topics": [
+    "number-line",
+    "inequalities",
+    "roots"
+  ],
+  "levels": [
+    "year-8",
+    "year-9",
+    "year-10"
+  ],
+  "duration_min": 15,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}
