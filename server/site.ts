@@ -50,6 +50,8 @@ create index if not exists site_items_class on site_items (class_id)
 `;
 
 const KINDS = new Set(['note', 'file', 'video', 'game', 'link']);
+/** typ można zmienić tylko w obrębie grupy: plik PDF (notatka ↔ karta pracy) albo link (film ↔ gra ↔ link) */
+const FILE_KINDS = new Set(['note', 'file']);
 const MAX_FILE = 40 * 1024 * 1024;
 
 interface ItemRow {
@@ -363,7 +365,11 @@ export function registerSite(
     if (b.sectionId !== undefined) set('section_id', b.sectionId);
     if (typeof b.hidden === 'boolean') set('hidden', b.hidden);
     if (typeof b.position === 'number') set('position', b.position);
-    if (b.kind && KINDS.has(b.kind)) set('kind', b.kind);
+    if (b.kind && KINDS.has(b.kind)) {
+      const { rows } = await db.query<{ kind: string }>('select kind from site_items where id = $1 and owner_id = $2', [id, uid]);
+      if (rows[0] && FILE_KINDS.has(rows[0].kind) !== FILE_KINDS.has(b.kind)) return c.json({ error: 'A file cannot become a link (or the other way round)' }, 400);
+      set('kind', b.kind);
+    }
     if (b.url && /^https?:\/\//i.test(b.url)) set('url', b.url.trim());
     if (sets.length) await db.query(`update site_items set ${sets.join(', ')} where id = $1 and owner_id = $2`, vals);
     return c.json({ item: await itemById(id, uid) });

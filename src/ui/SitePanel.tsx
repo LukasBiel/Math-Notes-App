@@ -6,7 +6,9 @@ import {
   addLink, addSection, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, setClassSlug, siteUrl, updateItem, updateSection, uploadFile,
   type SiteData, type SiteItem, type SiteKind,
 } from '../data/site';
+import { gameTitle, type Game } from '../data/games';
 import { InlineEdit } from './InlineEdit';
+import { useGameCatalog } from './GamesPage';
 import { goTab } from './nav';
 import { useUI } from './store';
 
@@ -79,6 +81,14 @@ export function SitePanel() {
       const info = await linkInfo(u);
       const k: SiteKind = kind !== 'auto' ? kind : isVideoUrl(u) ? 'video' : info.kind;
       await addLink({ classId: cid, sectionId: targetId, kind: k, title: info.title || u.replace(/^https?:\/\/(www\.)?/, ''), url: u });
+    });
+
+  /** gra online z katalogu: link do niej (adres /play/…, działa bez logowania) */
+  const addGame = (g: Game) =>
+    run(async () => {
+      if (!cid || !g.playUrl) return;
+      await addLink({ classId: cid, sectionId: targetId, kind: 'game', title: gameTitle(g, useUI.getState().lang), url: location.origin + g.playUrl });
+      toast(`Added ${gameTitle(g, useUI.getState().lang)}`);
     });
 
   const addFiles = (files: File[]) =>
@@ -213,6 +223,8 @@ export function SitePanel() {
               onNewSection={(name) => cid && run(async () => setSectionId((await addSection(cid, name)).id))}
               onUrl={addUrl}
               onFiles={addFiles}
+              onGame={addGame}
+              usedUrls={items.map((i) => i.url ?? '')}
             />
 
             {groups.map((g) =>
@@ -351,7 +363,12 @@ function AddBar(p: {
   onNewSection: (name: string) => void;
   onUrl: (url: string, kind: SiteKind | 'auto') => Promise<void>;
   onFiles: (files: File[]) => void;
+  onGame: (g: Game) => void;
+  /** adresy już dodane do tej klasy – gra z listy dostaje ✓ */
+  usedUrls: string[];
 }) {
+  const lang = useUI((s) => s.lang);
+  const online = useGameCatalog().games.filter((g) => g.playUrl);
   const [url, setUrl] = useState('');
   const [kind, setKind] = useState<SiteKind | 'auto'>('auto');
   const [newSec, setNewSec] = useState(false);
@@ -409,6 +426,25 @@ function AddBar(p: {
           </select>
         )}
         <span className="spacer" />
+        {online.length > 0 && (
+          <select
+            className="site-game-pick"
+            value=""
+            title="Add an online game from the Games tab"
+            onChange={(e) => {
+              const g = online.find((x) => x.id === e.target.value);
+              if (g) p.onGame(g);
+            }}
+          >
+            <option value="">🎮 Add an online game…</option>
+            {online.map((g) => (
+              <option key={g.id} value={g.id}>
+                {p.usedUrls.includes(location.origin + g.playUrl) ? '✓ ' : ''}
+                {gameTitle(g, lang)}
+              </option>
+            ))}
+          </select>
+        )}
         <button className="link-btn" onClick={() => fileRef.current?.click()}>
           📄 Upload files…
         </button>
@@ -477,7 +513,7 @@ function ItemRow(p: {
   const [edit, setEdit] = useState(false);
   const [over, setOver] = useState(false);
   const href = it.fileId ? `/site/f/${it.fileId}/${encodeURIComponent(it.fileName ?? 'file')}` : (it.url ?? '#');
-  const meta = it.kind === 'note' ? 'from notebook' : it.fileName ?? (it.url ?? '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
+  const meta = it.noteId ? 'from notebook' : it.fileName ?? (it.url ?? '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
   return (
     <div
       className={'site-item' + (it.hidden ? ' hidden' : '') + (over ? ' over' : '')}
@@ -506,12 +542,11 @@ function ItemRow(p: {
         className="site-kind"
         value={it.kind}
         title={KIND_LABEL[it.kind]}
-        disabled={it.kind === 'note' || it.kind === 'file'}
         onChange={(e) => p.onChange({ kind: e.target.value as SiteKind })}
       >
-        {(it.kind === 'note' || it.kind === 'file' ? [it.kind] : (['video', 'game', 'link'] as SiteKind[])).map((k) => (
+        {(it.kind === 'note' || it.kind === 'file' ? (['note', 'file'] as SiteKind[]) : (['video', 'game', 'link'] as SiteKind[])).map((k) => (
           <option key={k} value={k}>
-            {KIND_ICON[k]}
+            {KIND_ICON[k]} {KIND_LABEL[k]}
           </option>
         ))}
       </select>

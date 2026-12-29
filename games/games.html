@@ -1,4 +1,13 @@
 <!doctype html>
-<!-- Gry z number_line mają link „← Games” do games.html. W MathDesk zamyka on okno gry. -->
+<!-- Gry z number_line mają link „← Games” do games.html.
+     W MathDesk (gra w okienku) zamyka on okno gry. Gra otwarta bezpośrednio (np. ze strony klasy, w nowej karcie)
+     wraca na stronę sprzed gry albo zamyka kartę. -->
 <meta charset="utf-8">
-<script>parent.postMessage({ type: 'mathdesk:close-game' }, '*');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games</title>
+<p style="font: 18px system-ui, sans-serif; text-align: center; margin-top: 30vh; color: #555">You can close this tab now.</p>
+<script>
+  if (window.parent !== window) parent.postMessage({ type: 'mathdesk:close-game' }, '*');
+  else if (history.length > 2) history.go(-2);
+  else window.close();
+</script>

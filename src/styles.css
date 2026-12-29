@@ -1230,7 +1230,7 @@ kbd {
 .site-item.over { box-shadow: 0 -3px 0 var(--accent); }
 .site-item.hidden { opacity: 0.55; }
 .site-item .grip { color: var(--faint); cursor: grab; font-size: 12px; letter-spacing: -2px; }
-.site-kind { width: 46px; font-size: 16px; }
+.site-kind { width: 120px; font-size: 13px; }
 .site-kind:disabled { opacity: 1; color: inherit; }
 .site-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .site-title { font-weight: 600; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
