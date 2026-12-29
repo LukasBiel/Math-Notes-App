@@ -1,0 +1,26 @@
+{
+  "id": "through-the-stars",
+  "title": {
+    "en": "Through the Stars",
+    "pl": "Through the Stars"
+  },
+  "summary": {
+    "en": "Type the equation of a line (y = mx + c) so it passes through every star and misses every mine. 24 levels in 5 chapters: from y = x, through gradient and intercept, up to puzzles with two or three lines.",
+    "pl": "Wpisz równanie prostej (y = mx + c) tak, żeby przeszła przez wszystkie gwiazdy i ominęła miny. 24 poziomy w 5 rozdziałach: od y = x, przez współczynnik kierunkowy i wyraz wolny, po zagadki z dwiema lub trzema prostymi."
+  },
+  "language": "en",
+  "topics": [
+    "straight-line-graphs",
+    "coordinates"
+  ],
+  "levels": [
+    "year-8",
+    "year-9",
+    "year-10"
+  ],
+  "duration_min": 15,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": []
+}
