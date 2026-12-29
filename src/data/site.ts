@@ -65,7 +65,11 @@ export function uploadFile(file: File, classId: string, sectionId: string | null
 export const updateItem = (id: string, patch: Partial<Pick<SiteItem, 'title' | 'sectionId' | 'hidden' | 'position' | 'kind' | 'url'>>) =>
   call<{ item: SiteItem }>('/api/site/items/' + id, { method: 'PATCH', json: patch });
 
-export const deleteItem = (id: string) => call('/api/site/items/' + id, { method: 'DELETE' });
+/** Kopia wpisu na stronę innej klasy (ten sam dział po nazwie). */
+export const copyItem = (id: string, classId: string) =>
+  call<{ item: SiteItem }>('/api/site/items/' + id + '/copy', { method: 'POST', json: { classId } });
+
+export const deleteItem =(id: string) => call('/api/site/items/' + id, { method: 'DELETE' });
 
 export const linkInfo = (url: string) =>
   call<{ title: string; kind: SiteKind }>('/api/site/link-info?url=' + encodeURIComponent(url)).catch(() => ({ title: '', kind: 'link' as SiteKind }));

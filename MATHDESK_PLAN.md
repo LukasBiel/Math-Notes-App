@@ -480,13 +480,13 @@ Planowany podział, do sprawdzenia później:
 
 ### Etap 4. Materiały i strona klasy (tylko admin)
 
-- [ ] Zakładka Materials: biblioteka Łukasza, dodawanie wielu plików i linków, także z trybu lekcji
-- [ ] Połączenie ze stroną klasy: obecne wpisy przeniesione do biblioteki, publikacja materiału na stronie klasy jednym kliknięciem; linki dla uczniów bez zmian
-- [ ] Podgląd, pobieranie, role plików, wersje
-- [ ] Sekcja Materials w trybie lekcji (tylko admin)
-- [ ] Talie zadań jako dane, sprawdzanie odpowiedzi kodem, generowanie PDF z kartami i osobnym kluczem
+**Zakres zmniejszony (decyzja B23).** To część tylko dla Łukasza, a biblioteka niezależna od klas nie ułatwiłaby mu pracy. Materials zostaje panelem strony klasy.
 
-**Gotowe, gdy:** 10 kart pracy jednego tematu dodaje się w mniej niż 2 minuty, wszystkie widać w trybie lekcji, a strona klasy dla uczniów działa jak wcześniej.
+- [x] Zakładka Materials: wiele plików naraz, linki, filmy, gry online z listy, notatki z notesu; zmiana typu Notes ↔ Worksheet
+- [x] Strona klasy dla uczniów: jasna, notatki i karty pracy wyraźnie różne; linki bez zmian
+- [x] Kopia wpisu na stronę innej klasy jednym wyborem (⧉ przy wpisie): ten sam dział, plik skopiowany
+
+Przeniesione do IDEAS.md: biblioteka materiałów z tematem i Year, sekcja Materials w trybie lekcji, wersje i role plików, talie zadań z PDF.
 
 ### Etap 5. Sesje na żywo
 
@@ -602,6 +602,6 @@ AI pyta o nie w podanym etapie, nie wcześniej.
 1. ~~**Etap 0:** tylko Twój komputer czy też szkoła?~~ Rozstrzygnięte: także szkoła, logowanie już jest.
 2. **Etap 1:** które Years wpisać na start i jaki poziom mają obecne klasy? (Poziomy to angielskie Years, rozstrzygnięte.)
 3. **Etap 3:** gdzie trzymać nagrania z zasadami gier: link do YouTube czy pliki? Jakie warianty na poziomy mają gry online?
-4. **Etap 4:** czy przenieść obecne wpisy strony klasy do biblioteki automatycznie?
+4. ~~**Etap 4:** czy przenieść obecne wpisy strony klasy do biblioteki automatycznie?~~ Nieaktualne: biblioteki nie budujemy (B23).
 5. **Etap 5:** na której grze zacząć sesje na żywo?
 6. **Etap 8:** nazwa, cena, operator płatności.

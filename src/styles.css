@@ -1236,6 +1236,8 @@ kbd {
 .site-title { font-weight: 600; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-meta { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-move { max-width: 140px; font-size: 12px; }
+.site-copy { width: 34px; height: 30px; padding: 0 4px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font-size: 16px; cursor: pointer; appearance: none; -webkit-appearance: none; text-align: center; }
+.site-copy:hover { background: var(--hover, rgba(127,127,127,.12)); border-color: var(--line, rgba(127,127,127,.3)); }
 .site-item a.icon-btn { text-decoration: none; }
 .icon-btn.danger:hover { color: var(--danger); }
 .badge {

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { relDate, sortClasses } from '../data/notes';
 import {
-  addLink, addSection, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, setClassSlug, siteUrl, updateItem, updateSection, uploadFile,
+  addLink, addSection, copyItem, deleteItem, deleteSection, isVideoUrl, linkInfo, loadSite, setClassSlug, siteUrl, updateItem, updateSection, uploadFile,
   type SiteData, type SiteItem, type SiteKind,
 } from '../data/site';
 import { gameTitle, type Game } from '../data/games';
@@ -270,6 +270,8 @@ export function SitePanel() {
                       onDragStart={() => (dragId.current = it.id)}
                       onDropBefore={() => dropItem(g.id, it)}
                       onChange={(patch) => run(() => updateItem(it.id, patch))}
+                      copyTargets={classes.filter((k) => k.id !== cid)}
+                      onCopy={(k) => run(async () => { await copyItem(it.id, k.id); toast(`Copied to ${k.name}`); })}
                       onDelete={() => {
                         if (!confirm(`Remove “${it.title}” from the class site?`)) return;
                         void run(() => deleteItem(it.id));
@@ -508,6 +510,8 @@ function ItemRow(p: {
   onDropBefore: () => void;
   onChange: (patch: Partial<SiteItem>) => void;
   onDelete: () => void;
+  copyTargets: { id: string; name: string }[];
+  onCopy: (cls: { id: string; name: string }) => void;
 }) {
   const it = p.item;
   const [edit, setEdit] = useState(false);
@@ -592,6 +596,26 @@ function ItemRow(p: {
       >
         {it.hidden ? '🙈' : '👁'}
       </button>
+      {p.copyTargets.length > 0 && (
+        <select
+          className="site-copy"
+          value=""
+          title="Copy to another class"
+          aria-label="Copy to another class"
+          onChange={(e) => {
+            const k = p.copyTargets.find((c) => c.id === e.target.value);
+            if (k) p.onCopy(k);
+          }}
+        >
+          <option value="">⧉</option>
+          <option value="" disabled>Copy to class…</option>
+          {p.copyTargets.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.name}
+            </option>
+          ))}
+        </select>
+      )}
       <button className="icon-btn danger" title="Remove from the site" onClick={p.onDelete}>
         ×
       </button>

@@ -375,6 +375,39 @@ export function registerSite(
     return c.json({ item: await itemById(id, uid) });
   });
 
+  /**
+   * Kopia wpisu na stronę innej klasy: ten sam dział (po nazwie, w razie potrzeby nowy), plik skopiowany,
+   * żeby usunięcie w jednej klasie nie kasowało go w drugiej. Kopia notatki nie jest już powiązana z notatnikiem.
+   */
+  app.post('/api/site/items/:id/copy', async (c) => {
+    const uid = me(c);
+    const { classId } = await c.req.json<{ classId: string }>();
+    const { rows } = await db.query<ItemRow>('select * from site_items where id = $1 and owner_id = $2', [c.req.param('id'), uid]);
+    const src = rows[0];
+    if (!src) return c.json({ error: 'Not found' }, 404);
+    if (!classId || !(await ownsClass(uid, classId))) return c.json({ error: 'This class is not on the server yet – wait for sync and try again' }, 404);
+    let sectionId: string | null = null;
+    if (src.section_id) {
+      const { rows: s } = await db.query<SectionRow>('select * from site_sections where id = $1', [src.section_id]);
+      if (s[0]) sectionId = await sectionFor(uid, classId, s[0].name);
+    }
+    let fileId: string | null = null;
+    if (src.file_id) {
+      fileId = randomUUID();
+      await db.query(
+        'insert into site_files (id, owner_id, name, mime, size, data) select $1, $2, name, mime, size, data from site_files where id = $3',
+        [fileId, uid, src.file_id],
+      );
+    }
+    const id = randomUUID();
+    await db.query(
+      `insert into site_items (id, owner_id, class_id, section_id, kind, title, url, file_id, hidden, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, uid, classId, sectionId, src.kind, src.title, src.url, fileId, src.hidden, await nextItemPos(classId)],
+    );
+    return c.json({ item: await itemById(id, uid) });
+  });
+
   app.delete('/api/site/items/:id', async (c) => {
     const { rows } = await db.query<ItemRow>('select * from site_items where id = $1 and owner_id = $2', [c.req.param('id'), me(c)]);
     if (rows[0]) {
