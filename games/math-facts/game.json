@@ -1,0 +1,41 @@
+{
+  "id": "math-facts",
+  "title": {
+    "en": "Math Facts",
+    "pl": "Math Facts"
+  },
+  "summary": {
+    "en": "5 minutes, as many quick questions as you can: times tables (also negative), powers, square roots, fractions/decimals/percentages, divisibility (yes/no), Pythagorean triples, areas and square/equilateral-triangle formulas (A–D), units. Wrong answers cost points. Topics rotate. Result card at the end for a screenshot.",
+    "pl": "5 minut, jak najwięcej szybkich pytań: tabliczka mnożenia (też z ujemnymi), potęgi, pierwiastki, ułamki/dziesiętne/procenty, podzielność (tak/nie), trójki pitagorejskie, pola i wzory kwadratu oraz trójkąta równobocznego (A–D), jednostki. Błędna odpowiedź zabiera punkty. Tematy się przeplatają. Na koniec karta z wynikiem do screena."
+  },
+  "language": "en",
+  "topics": [
+    "negative-numbers",
+    "factors-multiples",
+    "powers",
+    "roots",
+    "decimals",
+    "percentages",
+    "simplifying-fractions",
+    "pythagoras",
+    "area-perimeter"
+  ],
+  "levels": [
+    "year-7",
+    "year-8",
+    "year-9",
+    "year-10"
+  ],
+  "duration_min": 10,
+  "group_size": "individual",
+  "noise": "quiet",
+  "entry": "index.html",
+  "settings": [
+    {
+      "key": "topics",
+      "type": "multi",
+      "options": ["times", "powers", "roots", "fdp", "divisibility", "pythagoras", "area", "formulas", "units"],
+      "default": ["times", "powers", "roots", "fdp", "divisibility", "pythagoras", "area", "formulas", "units"]
+    }
+  ]
+}

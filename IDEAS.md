@@ -7,3 +7,4 @@ Rzeczy spoza planu. Nie budujemy ich, dopóki Łukasz nie przeniesie ich do plan
 - **Interpolate bez internetu:** dołączyć p5.js i math.js do gry zamiast pobierać z cdnjs.
 - **Postęp w grach osadzonych w ramce:** gra mogłaby zapisywać postęp przez aplikację (`postMessage`) zamiast `localStorage`.
 - **Konflikty na poziomie elementów, nie całej notatki:** przy pracy offline na dwóch komputerach nic by nie ginęło.
+- **Wybór zagadnień gry w panelu Games** (raczej przy sesjach na żywo, Etap 5): przy wariancie gry zaznaczasz, które zagadnienia ma losować, a link do gry dostaje je w adresie. Math Facts już to przyjmuje (`?topics=...`, lista w `settings` w game.json). Ten sam mechanizm dla innych gier.

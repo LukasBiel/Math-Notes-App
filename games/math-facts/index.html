@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Math Facts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: graph-paper notebook, sticky bar with timer and score, one question card with a keypad, result card at the end */
+:root {
+  --paper: #f5f7fc; --grid: #e1e7f4; --card: #ffffff; --ink: #17213b; --muted: #5b6784; --line: #ccd5e8;
+  --pen: #2146c4; --pen-soft: #e2e8fb; --ok: #12804e; --ok-soft: #dcf2e6; --bad: #c42c38; --bad-soft: #fbe2e4;
+  --warn: #c98a06;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1322; --grid: #19213a; --card: #151c31; --ink: #e6ebf8; --muted: #96a2c0;
+    --line: #2c3758; --pen: #7f9cff; --pen-soft: #1e2a55; --ok: #4fd196; --ok-soft: #12321f;
+    --bad: #ff7b85; --bad-soft: #3b1920; --warn: #f2bd45; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink); font: 16px/1.5 var(--f-ui);
+}
+button, input { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 580px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+.back { text-decoration: none; color: var(--muted); font-size: .85rem; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--card); flex: none; }
+.brand { font: 800 1.1rem/1.1 var(--f-display); }
+.clock { margin-left: auto; font: 800 1.5rem/1 var(--f-display); font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 10px; }
+.clock.low { color: var(--bad); background: var(--bad-soft); }
+.score { text-align: right; min-width: 64px; }
+.score b { font: 800 1.5rem/1 var(--f-display); font-variant-numeric: tabular-nums; display: block; }
+.score span { font-size: .72rem; color: var(--muted); }
+
+main { max-width: 580px; margin: 0 auto; padding: 14px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; display: grid; gap: 12px; box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px color-mix(in srgb, var(--pen) 45%, transparent); }
+h1 { margin: 0; font: 800 1.8rem/1.1 var(--f-display); }
+h2 { margin: 0; font: 800 1.2rem/1.2 var(--f-display); }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.rules { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: .8rem; color: var(--muted); background: var(--paper); }
+label.name { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+label.name input { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--paper); font-size: 1rem; }
+
+.fb { min-height: 46px; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--card); font-size: .95rem; display: flex; align-items: center; gap: 10px; }
+.fb.ok { border-color: var(--ok); background: var(--ok-soft); }
+.fb.bad { border-color: var(--bad); background: var(--bad-soft); }
+.fb .pts { margin-left: auto; font: 800 1.1rem/1 var(--f-display); white-space: nowrap; }
+.fb.ok .pts { color: var(--ok); }
+.fb.bad .pts { color: var(--bad); }
+
+.cat { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+.q { font: 400 2rem/1.25 var(--f-math); text-align: center; padding: 4px 0; }
+.q.small { font-size: 1.35rem; }
+.q sup { font-size: .6em; }
+.q .unit, .ansrow .unit { font-family: var(--f-math); }
+svg.fig { display: block; width: 100%; max-width: 380px; height: auto; max-height: 34vh; margin: 0 auto; }
+.fig .shape { fill: var(--pen-soft); stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; }
+.fig .dash { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
+.fig .mark { stroke: var(--pen); stroke-width: 1.6; fill: none; }
+.fig text { font: 600 17px var(--f-math); fill: var(--ink); }
+.fig text.unk { fill: var(--bad); font-weight: 700; }
+.fig text.dl { fill: var(--warn); }
+
+.ansrow { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.5rem; }
+.ans { min-width: 150px; min-height: 52px; border: 2px solid var(--pen); background: var(--pen-soft); border-radius: 12px; padding: 6px 14px; font: 400 1.7rem/1.4 var(--f-math); text-align: center; font-variant-numeric: tabular-nums; }
+.ans:empty::after { content: "?"; color: var(--muted); }
+.ans.shake { animation: shake .3s; border-color: var(--bad); }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.key { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; height: 50px; cursor: pointer; font: 400 1.35rem/1 var(--f-math); padding: 0; }
+.key:active { background: var(--pen-soft); }
+.key.ok { background: var(--pen); color: var(--card); border-color: var(--pen); font: 700 1.05rem/1 var(--f-display); }
+.key.fn { font-family: var(--f-ui); font-size: 1.1rem; color: var(--muted); }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.opt { border: 1.5px solid var(--line); background: var(--paper); border-radius: 14px; padding: 14px 10px; cursor: pointer; font: 400 1.4rem/1.2 var(--f-math); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.opt small { font: 700 .75rem/1 var(--f-ui); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+.opt:hover { border-color: var(--pen); }
+.opt.yn { font: 800 1.3rem/1 var(--f-display); padding: 20px 10px; }
+.under { display: flex; justify-content: space-between; align-items: center; }
+.skip { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 6px 12px; cursor: pointer; color: var(--muted); font-size: .85rem; }
+.btn { width: 100%; border: 0; border-radius: 14px; padding: 15px 18px; cursor: pointer; font: 700 1.1rem/1 var(--f-display); background: var(--pen); color: var(--card); }
+
+.result { text-align: center; gap: 6px; border: 2px solid var(--pen); }
+.result .big { font: 800 4rem/1 var(--f-display); color: var(--pen); font-variant-numeric: tabular-nums; }
+.result .who { font: 800 1.3rem/1.2 var(--f-display); }
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.nums div { border: 1px solid var(--line); border-radius: 12px; padding: 6px 4px; background: var(--paper); }
+.nums b { display: block; font: 800 1.25rem/1.2 var(--f-display); }
+.nums span { font-size: .72rem; color: var(--muted); }
+table.bycat { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
+table.bycat td { padding: 3px 4px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+table.bycat td:first-child { text-align: left; }
+.stamp { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+ul.mist { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: .95rem; }
+ul.mist .m { font-family: var(--f-math); }
+.okc { color: var(--ok); }
+.badc { color: var(--bad); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="back" href="games.html">← Games</a>
+    <div class="brand">Math Facts</div>
+    <div class="clock" id="clock">5:00</div>
+    <div class="score"><b id="score">0</b><span>points</span></div>
+  </div>
+</header>
+<main id="main">
+  <article class="card"><p class="muted">Loading…</p><noscript><p class="muted">This page needs JavaScript.</p></noscript></article>
+</main>
+
+<script>
+window.addEventListener('error', function (e) {
+  var m = document.getElementById('main');
+  if (m) m.innerHTML = '<article class="card"><p class="badc">Something went wrong: ' + String(e.message).replace(/</g, '&lt;') + '</p></article>';
+});
+</script>
+<script>
+(() => {
+  /* ---------- settings ---------- */
+  const GAME_SECONDS = 300;
+  // points: typed answer / multiple choice / yes-no. Wrong answers cost points; guessing does not pay off.
+  const PTS = { typed: [10, -3], choice: [10, -4], yesno: [5, -5] };
+
+  /* ---------- helpers ---------- */
+  const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const coin = (p = 0.5) => Math.random() < p;
+  const wpick = w => { let r = Math.random() * Object.values(w).reduce((s, v) => s + v, 0); for (const k in w) { r -= w[k]; if (r < 0) return k; } return Object.keys(w)[0]; };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const clean = v => Math.round(v * 1e6) / 1e6;
+  const num = v => { v = clean(v); return v < 0 ? '−' + String(-v) : String(v); };
+  const par = v => v < 0 ? '(' + num(v) + ')' : num(v);
+  const sup = (b, e) => `${b}<sup>${e}</sup>`;
+  const root = n => `√<span style="text-decoration:overline">${n}</span>`;
+  const surd = (k, r) => (k === 1 ? '' : k) + '√' + r;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------- figures ---------- */
+  const svg = (w, h, inner) => `<svg class="fig" viewBox="0 0 ${w} ${h}" role="img">${inner}</svg>`;
+  const poly = (P, cls = 'shape') => `<polygon class="${cls}" points="${P.map(p => p.join(',')).join(' ')}"/>`;
+  const line = (p, q, cls = 'dash') => `<line class="${cls}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`;
+  const txt = (x, y, s, cls = '', anchor = 'middle') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="middle">${s}</text>`;
+  // right-angle mark at corner c, with arms towards a and b
+  const rightMark = (c, a, b, s = 12) => {
+    const u = unit(c, a), v = unit(c, b);
+    const p1 = [c[0] + u[0] * s, c[1] + u[1] * s], p2 = [c[0] + (u[0] + v[0]) * s, c[1] + (u[1] + v[1]) * s], p3 = [c[0] + v[0] * s, c[1] + v[1] * s];
+    return `<polyline class="mark" points="${p1.join(',')} ${p2.join(',')} ${p3.join(',')}"/>`;
+  };
+  const unit = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); return [dx / l, dy / l]; };
+  // label beside segment pq, pushed away from point `away` (usually the shape's centre)
+  const sideLabel = (p, q, s, away, cls = '', d = 16) => {
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    let n = [-(q[1] - p[1]), q[0] - p[0]]; const l = Math.hypot(n[0], n[1]); n = [n[0] / l, n[1] / l];
+    if ((m[0] - away[0]) * n[0] + (m[1] - away[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    // text grows away from the side: left-aligned on the right of the shape, right-aligned on the left
+    const anchor = n[0] > 0.45 ? 'start' : n[0] < -0.45 ? 'end' : 'middle';
+    const dd = anchor === 'middle' ? d : 8;
+    return txt(m[0] + n[0] * dd, m[1] + n[1] * dd, s, cls, anchor);
+  };
+  // fit points (in units) into a box: returns mapped points and the scale
+  function fit(P, W, H, pad) {
+    const [px, py] = Array.isArray(pad) ? pad : [pad, pad];
+    const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.min((W - 2 * px) / (x1 - x0 || 1), (H - 2 * py) / (y1 - y0 || 1));
+    const ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
+    return P.map(p => [ox + (p[0] - x0) * k, H - (oy + (p[1] - y0) * k)]);
+  }
+  const centre = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+
+  /* ---------- question categories ---------- */
+  // each generator returns { key, kind: 'typed'|'choice'|'yesno', q (html), small?, fig?, unit?, ans, want?, options?, reveal (html) }
+  const CATS = {
+    times: { name: 'Times tables', gen: genTimes },
+    powers: { name: 'Powers', gen: genPowers },
+    roots: { name: 'Square roots', gen: genRoots },
+    fdp: { name: 'Fractions, decimals, %', gen: genFdp },
+    divisibility: { name: 'Divisibility', gen: genDiv },
+    pythagoras: { name: 'Pythagorean triples', gen: genPyth },
+    area: { name: 'Areas', gen: genArea },
+    formulas: { name: 'Square & equilateral triangle', gen: genFormulas },
+    units: { name: 'Units', gen: genUnits },
+  };
+
+  function genTimes() {
+    let a = rint(2, 12), b = rint(2, 12);
+    if (coin(0.35)) { const m = rint(0, 2); if (m !== 1) a = -a; if (m !== 0) b = -b; }
+    if (coin(0.7)) return { key: `t${a}x${b}`, kind: 'typed', q: `${num(a)} × ${par(b)}`, ans: a * b, reveal: `${num(a)} × ${par(b)} = <b>${num(a * b)}</b>` };
+    return { key: `t${a * b}/${a}`, kind: 'typed', q: `${num(a * b)} ÷ ${par(a)}`, ans: b, reveal: `${num(a * b)} ÷ ${par(a)} = <b>${num(b)}</b>` };
+  }
+
+  function genPowers() {
+    const t = wpick({ sq: 45, cube: 15, four: 7, two: 22, neg: 11 });
+    let b, e, shown;
+    if (t === 'sq') { b = rint(2, 20); e = 2; }
+    else if (t === 'cube') { b = pick([2, 3, 4, 5, 10]); e = 3; }
+    else if (t === 'four') { b = pick([2, 3]); e = 4; }
+    else if (t === 'two') { b = 2; e = rint(4, 10); }
+    else { b = -pick([2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3]); e = b === -1 ? pick([5, 6, 7]) : (b >= -3 && coin(0.5) ? 3 : 2); }
+    shown = b < 0 ? sup(`(${num(b)})`, e) : sup(b, e);
+    const v = b ** e;
+    return { key: `p${b}^${e}`, kind: 'typed', q: shown, ans: v, reveal: `${shown} = <b>${num(v)}</b>` };
+  }
+
+  function genRoots() {
+    const n = rint(2, 20);
+    return { key: `r${n}`, kind: 'typed', q: root(n * n), ans: n, reveal: `${root(n * n)} = <b>${n}</b>` };
+  }
+
+  // the fractions worth knowing by heart
+  const FDP = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [1, 10], [3, 10], [1, 20], [1, 100]];
+  function genFdp() {
+    const [a, b] = pick(FDP);
+    const d = clean(a / b), p = clean(100 * a / b);
+    const fr = `${a}/${b}`, pc = `${num(p)}%`, dc = num(d);
+    const form = pick(['f-d', 'f-p', 'd-f', 'p-f', 'd-p', 'p-d']);
+    const base = { key: `f${fr}:${form}`, kind: 'typed', small: true };
+    if (form === 'f-d') return { ...base, q: `${fr} = ? <span class="muted">(decimal)</span>`, ans: d, want: 'dec', reveal: `${fr} = <b>${dc}</b>` };
+    if (form === 'f-p') return { ...base, q: `${fr} = ? %`, ans: p, want: 'pct', reveal: `${fr} = <b>${pc}</b>` };
+    if (form === 'd-f') return { ...base, q: `${dc} = ? <span class="muted">(fraction, simplest form)</span>`, ans: [a, b], want: 'frac', reveal: `${dc} = <b>${fr}</b>` };
+    if (form === 'p-f') return { ...base, q: `${pc} = ? <span class="muted">(fraction, simplest form)</span>`, ans: [a, b], want: 'frac', reveal: `${pc} = <b>${fr}</b>` };
+    if (form === 'd-p') return { ...base, q: `${dc} = ? %`, ans: p, want: 'pct', reveal: `${dc} = <b>${pc}</b>` };
+    return { ...base, q: `${pc} = ? <span class="muted">(decimal)</span>`, ans: d, want: 'dec', reveal: `${pc} = <b>${dc}</b>` };
+  }
+
+  function genDiv() {
+    const d = +wpick({ 2: 1, 3: 3, 4: 3, 5: 1, 6: 3, 8: 2, 9: 3, 10: 1, 11: 1 });
+    const yes = coin(0.5);
+    const lo = coin(0.2) ? 10 : 100, hi = lo === 10 ? 99 : 999;
+    // a "no" should look tempting: e.g. even but not a multiple of 4
+    const tricky = { 4: n => n % 2 === 0, 8: n => n % 4 === 0, 6: n => n % 2 === 0 || n % 3 === 0, 9: n => n % 3 === 0, 10: n => n % 5 === 0 }[d];
+    let n, guard = 0;
+    do { n = rint(lo, hi); guard++; } while (guard < 500 && ((n % d === 0) !== yes || (!yes && tricky && coin(0.7) && !tricky(n))));
+    if ((n % d === 0) !== yes) n = yes ? d * rint(Math.ceil(lo / d), Math.floor(hi / d)) : n;
+    const isYes = n % d === 0;
+    return { key: `d${n}/${d}`, kind: 'yesno', small: true, q: `Is <b>${n}</b> divisible by <b>${d}</b>?`, ans: isYes, reveal: `${n} ${isYes ? 'is' : 'is not'} divisible by ${d}${isYes ? ` (${n} = ${d} × ${n / d})` : ''}: <b>${isYes ? 'Yes' : 'No'}</b>` };
+  }
+
+  const TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [12, 16, 20], [7, 24, 25], [15, 20, 25], [30, 40, 50]];
+  function genPyth() {
+    let [a, b, c] = pick(TRIPLES);
+    if (coin()) [a, b] = [b, a];
+    const unk = pick(['a', 'b', 'c', 'c']);
+    const fx = coin() ? 1 : -1, fy = coin() ? 1 : -1;
+    // right angle at C=(0,0), legs along axes; mirrored at random
+    const P = fit([[0, 0], [fx * a, 0], [0, fy * b]], 340, 220, 34);
+    const [C, A, B] = P, mid = centre(P);
+    const lab = (k, v) => k === unk ? ['?', 'unk'] : [v, ''];
+    const la = lab('a', a), lb = lab('b', b), lc = lab('c', c);
+    const fig = svg(340, 220, poly(P) + rightMark(C, A, B) + sideLabel(C, A, la[0], mid, la[1]) + sideLabel(C, B, lb[0], mid, lb[1]) + sideLabel(A, B, lc[0], mid, lc[1], 18));
+    const ans = { a, b, c }[unk];
+    return { key: `y${a},${b},${unk}`, kind: 'typed', small: true, q: 'Find the missing side.', fig, ans, reveal: `${a}, ${b}, ${c} is a Pythagorean triple: ? = <b>${ans}</b>` };
+  }
+
+  function genArea() {
+    const t = wpick({ rect: 2, tri: 3, para: 3, trap: 3, kite: 2, sqd: 1 });
+    const W = 340, H = 210;
+    if (t === 'rect') {
+      const w = rint(3, 15), h = rint(2, 12);
+      const P = fit([[0, 0], [w, 0], [w, h], [0, h]], W, H, [56, 30]), m = centre(P);
+      return { key: `aR${w}x${h}`, kind: 'typed', small: true, q: 'Area of the rectangle?', unit: 'cm²', fig: svg(W, H, poly(P) + sideLabel(P[0], P[1], w + ' cm', m) + sideLabel(P[1], P[2], h + ' cm', m)), ans: w * h, reveal: `${w} × ${h} = <b>${w * h} cm²</b>` };
+    }
+    if (t === 'tri') {
+      // slanted side from a triple, so every label on the picture is true
+      const [o, h, s] = pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [9, 12, 15]]);
+      let b; do { b = rint(o + 2, o + 12); } while ((b * h) % 2);
+      const P = fit([[0, 0], [b, 0], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 3));
+      const fig = svg(W, H, poly(P.slice(0, 3)) + line(P[2], P[3]) + rightMark(P[3], P[1], P[2], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[0], P[2], s + ' cm', m) + (P[3][0] - P[0][0] > P[1][0] - P[3][0] ? txt(P[3][0] - 8, (P[2][1] + P[3][1]) / 2 + 12, h + ' cm', 'dl', 'end') : txt(P[3][0] + 8, (P[2][1] + P[3][1]) / 2 + 12, h + ' cm', 'dl', 'start')));
+      return { key: `aT${b},${h}`, kind: 'typed', small: true, q: 'Area of the triangle?', unit: 'cm²', fig, ans: b * h / 2, reveal: `½ × ${b} × ${h} = <b>${b * h / 2} cm²</b>` };
+    }
+    if (t === 'para') {
+      const [o, h, s] = pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10]]);
+      const b = rint(Math.max(4, o), 14);
+      const P = fit([[0, 0], [b, 0], [b + o, h], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 4));
+      const fig = svg(W, H, poly(P.slice(0, 4)) + line(P[3], P[4]) + rightMark(P[4], P[1], P[3], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[1], P[2], s + ' cm', m) + txt(P[4][0] + 8, (P[3][1] + P[4][1]) / 2, h + ' cm', 'dl', 'start'));
+      return { key: `aP${b},${h}`, kind: 'typed', small: true, q: 'Area of the parallelogram?', unit: 'cm²', fig, ans: b * h, reveal: `${b} × ${h} = <b>${b * h} cm²</b>` };
+    }
+    if (t === 'trap') {
+      let a, b, h; do { a = rint(3, 10); b = a + 2 * rint(1, 4); h = rint(2, 9); } while (((a + b) * h) % 2);
+      const o = (b - a) / 2;
+      const P = fit([[0, 0], [b, 0], [o + a, h], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 4));
+      const fig = svg(W, H, poly(P.slice(0, 4)) + line(P[3], P[4]) + rightMark(P[4], P[1], P[3], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[3], P[2], a + ' cm', m) + txt(P[4][0] + 8, (P[3][1] + P[4][1]) / 2, h + ' cm', 'dl', 'start'));
+      return { key: `aZ${a},${b},${h}`, kind: 'typed', small: true, q: 'Area of the trapezium?', unit: 'cm²', fig, ans: (a + b) * h / 2, reveal: `(${a} + ${b}) × ${h} ÷ 2 = <b>${(a + b) * h / 2} cm²</b>` };
+    }
+    if (t === 'kite') {
+      let p, q; do { p = rint(4, 14); q = rint(4, 14); } while ((p * q) % 2 || p === q);
+      const rh = coin();
+      // drawn not to scale when very narrow, so the labels fit
+      const dp = Math.max(p, q), dq = Math.max(q, p * 0.6);
+      const top = rh ? dq / 2 : dq * 0.3;
+      const P = fit([[0, 0], [dp / 2, top], [0, dq], [-dp / 2, top]], W, H, 28);
+      const shape = rh ? 'rhombus' : 'kite';
+      const fig = svg(W, H, poly(P) + line(P[0], P[2]) + line(P[1], P[3]) + txt(P[0][0] + 7, P[1][1] - 14, q + ' cm', 'dl', 'start') + txt(P[0][0] - 7, P[1][1] + 14, p + ' cm', 'dl', 'end'));
+      return { key: `aK${p},${q}`, kind: 'typed', small: true, q: `Area of the ${shape}? <span class="muted">(the diagonals are drawn)</span>`, unit: 'cm²', fig, ans: p * q / 2, reveal: `${p} × ${q} ÷ 2 = <b>${p * q / 2} cm²</b>` };
+    }
+    const d = 2 * rint(2, 7);
+    const P = fit([[0, 0], [1, 0], [1, 1], [0, 1]], W, H, 30);
+    const fig = svg(W, H, poly(P) + line(P[0], P[2]) + txt((P[0][0] + P[2][0]) / 2 + 14, (P[0][1] + P[2][1]) / 2 + 4, d + ' cm', 'dl', 'start'));
+    return { key: `aD${d}`, kind: 'typed', small: true, q: 'Area of the square? <span class="muted">(diagonal given)</span>', unit: 'cm²', fig, ans: d * d / 2, reveal: `${d} × ${d} ÷ 2 = <b>${d * d / 2} cm²</b>` };
+  }
+
+  function choice(key, qHtml, fig, right, wrong, reveal) {
+    const opts = [right];
+    for (const w of wrong) if (!opts.includes(w) && opts.length < 4) opts.push(w);
+    shuffle(opts);
+    return { key, kind: 'choice', small: true, q: qHtml, fig, options: opts, ans: opts.indexOf(right), reveal };
+  }
+  function genFormulas() {
+    const t = pick(['diag', 'side', 'eqh', 'eqa']);
+    const W = 300, H = 200;
+    if (t === 'diag' || t === 'side') {
+      const a = rint(2, 12);
+      const P = fit([[0, 0], [1, 0], [1, 1], [0, 1]], W, H, 30), m = centre(P);
+      if (t === 'diag') {
+        const fig = svg(W, H, poly(P) + line(P[0], P[2]) + sideLabel(P[0], P[1], String(a), m) + txt(m[0] + 14, m[1] + 6, 'd = ?', 'unk', 'start'));
+        return choice(`fD${a}`, 'Diagonal of the square?', fig, surd(a, 2), [surd(a, 3), String(2 * a), String(a * a), surd(2 * a, 2), String(a + 1)], `d = a√2 = <b>${surd(a, 2)}</b>`);
+      }
+      const fig = svg(W, H, poly(P) + line(P[0], P[2]) + sideLabel(P[0], P[1], 'a = ?', m, 'unk') + txt(m[0] + 14, m[1] + 6, surd(a, 2), 'dl', 'start'));
+      return choice(`fS${a}`, 'Side of the square?', fig, String(a), [String(2 * a), surd(a, 3), String(a * a), surd(a, 2) + '/2', String(a + 2)], `d = a√2, so a = <b>${a}</b>`);
+    }
+    const a = 2 * rint(1, 6), h = a / 2;
+    const P = fit([[0, 0], [2, 0], [1, Math.sqrt(3)]], W, H, 26), m = centre(P);
+    const foot = [(P[0][0] + P[1][0]) / 2, P[0][1]];
+    if (t === 'eqh') {
+      const fig = svg(W, H, poly(P) + line(P[2], foot) + sideLabel(P[0], P[1], String(a), m) + sideLabel(P[0], P[2], String(a), m) + sideLabel(P[1], P[2], String(a), m) + txt(foot[0] + 7, foot[1] - 0.22 * (foot[1] - P[2][1]), 'h = ?', 'unk', 'start'));
+      return choice(`fH${a}`, 'Height of the equilateral triangle?', fig, surd(h, 3), [surd(a, 3), surd(h, 2), surd(a, 2), String(h), String(a)], `h = a√3 / 2 = <b>${surd(h, 3)}</b>`);
+    }
+    const k = a * a / 4;
+    const fig = svg(W, H, poly(P) + sideLabel(P[0], P[1], String(a), m) + sideLabel(P[0], P[2], String(a), m) + sideLabel(P[1], P[2], String(a), m) + txt(m[0], m[1] + 6, 'Area = ?', 'unk'));
+    return choice(`fA${a}`, 'Area of the equilateral triangle?', fig, surd(k, 3), [surd(2 * k, 3), surd(4 * k, 3), surd(k, 2), surd(h, 3), String(k)], `Area = a²√3 / 4 = <b>${surd(k, 3)}</b>`);
+  }
+
+  // [big unit, small unit, factor]
+  const CONV = [['km', 'm', 1000], ['m', 'cm', 100], ['cm', 'mm', 10], ['m', 'mm', 1000], ['kg', 'g', 1000], ['t', 'kg', 1000], ['l', 'ml', 1000], ['h', 'min', 60], ['min', 's', 60], ['m²', 'cm²', 10000], ['cm²', 'mm²', 100]];
+  function genUnits() {
+    const [big, small, f] = pick(CONV);
+    // a "nice" value in the big unit
+    const nice = f === 60 ? pick([1, 2, 3, 0.5, 1.5, 2.5, 0.25, 0.75, 4, 5]) : f >= 1000 ? pick([1, 2, 3, 5, 7, 12, 0.5, 2.5, 1.2, 0.3, 0.05, 1.75, 4.2]) : pick([1, 2, 3, 4, 6, 8, 12, 15, 0.5, 2.5, 0.3, 7.5, 1.2]);
+    const bigV = clean(nice), smallV = clean(nice * f);
+    if (coin()) return { key: `u${bigV}${big}>${small}`, kind: 'typed', q: `${num(bigV)} ${big} = ?`, small: true, unit: small, ans: smallV, reveal: `${num(bigV)} ${big} = <b>${num(smallV)} ${small}</b>` };
+    return { key: `u${smallV}${small}>${big}`, kind: 'typed', q: `${num(smallV)} ${small} = ?`, small: true, unit: big, ans: bigV, reveal: `${num(smallV)} ${small} = <b>${num(bigV)} ${big}</b>` };
+  }
+
+  /* ---------- which categories: ?topics=times,powers (all when missing) ---------- */
+  let active = Object.keys(CATS);
+  try {
+    const want = (new URLSearchParams(location.search).get('topics') || '').split(',').map(s => s.trim()).filter(s => CATS[s]);
+    if (want.length) active = want;
+  } catch (e) {}
+
+  /* ---------- rotation: categories seen less often come up more ---------- */
+  function nextQuestion() {
+    const w = {};
+    for (const c of active) {
+      const n = G.count[c] || 0;
+      w[c] = (c === G.lastCat && active.length > 1) ? 0 : 1 / ((1 + n) * (1 + n));
+    }
+    const cat = wpick(w);
+    let q, tries = 0;
+    do { q = CATS[cat].gen(); tries++; } while (G.seen.has(q.key) && tries < 30);
+    G.seen.add(q.key);
+    G.count[cat] = (G.count[cat] || 0) + 1;
+    G.lastCat = cat;
+    q.cat = cat;
+    return q;
+  }
+
+  /* ---------- checking a typed answer ---------- */
+  function parseNum(s) {
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+    return parseFloat(s);
+  }
+  // returns true / false, or a string when the answer is in the wrong form (no points lost)
+  function check(q, raw) {
+    let s = raw.replace(/−/g, '-').replace(/,/g, '.').replace(/\s/g, '');
+    if (q.want === 'pct') s = s.replace(/%$/, '');
+    if (q.want === 'frac') {
+      const m = s.match(/^(-?\d+)\/(\d+)$/);
+      if (!m) return 'Type a fraction, like 3/4.';
+      const a = +m[1], b = +m[2];
+      if (!b) return false;
+      if (a * q.ans[1] !== b * q.ans[0]) return false;
+      return gcd(a, b) === 1 ? true : 'Right value – now simplify it.';
+    }
+    if (s.includes('/') || s.includes('%')) {
+      const m = s.match(/^(-?\d+)\/(\d+)$/);
+      if (m && +m[2]) return Math.abs(+m[1] / +m[2] - q.ans) < 1e-9 ? (q.want === 'dec' ? 'Type it as a decimal.' : true) : false;
+      return 'Type just the number.';
+    }
+    const v = parseNum(s);
+    if (v === null) return 'Type just the number.';
+    return Math.abs(v - q.ans) < 1e-9;
+  }
+
+  /* ---------- game state ---------- */
+  let G = null;
+  let playerName = '';
+  const $ = id => document.getElementById(id);
+  const main = $('main');
+
+  function newGame() {
+    G = { score: 0, ok: 0, bad: 0, skip: 0, streak: 0, bestStreak: 0, count: {}, seen: new Set(), lastCat: null, per: {}, mistakes: [], q: null, input: '', t0: performance.now(), over: false, fb: null };
+    G.q = nextQuestion();
+    render();
+    tick();
+  }
+
+  function left() { return G ? Math.max(0, GAME_SECONDS - (performance.now() - G.t0) / 1000) : GAME_SECONDS; }
+  function showClock() {
+    const s = Math.ceil(left());
+    $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    $('clock').classList.toggle('low', !!G && !G.over && s <= 30);
+    $('score').textContent = G ? num(G.score) : '0';
+  }
+  function tick() {
+    if (!G || G.over) return;
+    showClock();
+    if (left() <= 0) return finish();
+    setTimeout(tick, 250);
+  }
+
+  function answer(correct) {
+    if (!G || G.over) return;
+    const q = G.q, [plus, minus] = PTS[q.kind];
+    const per = G.per[q.cat] || (G.per[q.cat] = { ok: 0, bad: 0 });
+    if (correct === null) {
+      G.skip++; G.streak = 0; G.mistakes.push(q.reveal);
+      G.fb = { cls: '', html: `Skipped. ${q.reveal}`, pts: '0' };
+    } else if (correct) {
+      G.ok++; per.ok++; G.score += plus; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+      G.fb = { cls: 'ok', html: `✓ ${q.reveal}${G.streak >= 3 ? ` <span class="muted">· ${G.streak} in a row</span>` : ''}`, pts: '+' + plus };
+    } else {
+      G.bad++; per.bad++; G.score += minus; G.streak = 0;
+      G.mistakes.push(q.reveal);
+      G.fb = { cls: 'bad', html: `✗ ${q.reveal}`, pts: num(minus) };
+    }
+    if (left() <= 0) return finish();
+    G.q = nextQuestion(); G.input = '';
+    render();
+  }
+
+  function submitTyped() {
+    if (!G || G.over || G.q.kind !== 'typed' || !G.input) return;
+    const r = check(G.q, G.input);
+    if (typeof r === 'string') {
+      const a = $('ans'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
+      $('formHint').textContent = r;
+      return;
+    }
+    answer(r);
+  }
+
+  function press(k) {
+    if (!G || G.over || G.q.kind !== 'typed') return;
+    if (k === 'back') G.input = G.input.slice(0, -1);
+    else if (k === 'ok') return submitTyped();
+    else if (G.input.length < 10) {
+      if (k === '−' && G.input) return;
+      if (k === '.' && /[.]/.test(G.input.split('/').pop())) return;
+      if (k === '/' && (G.input.includes('/') || !G.input)) return;
+      if (k === '%' && (G.input.includes('%') || !G.input)) return;
+      if (G.input.endsWith('%')) return;
+      G.input += k;
+    }
+    $('ans').textContent = G.input;
+    $('formHint').textContent = '';
+  }
+
+  /* ---------- screens ---------- */
+  function renderStart() {
+    showClock();
+    const chips = active.map(c => `<span class="chip">${CATS[c].name}</span>`).join('');
+    main.innerHTML = `
+      <article class="card">
+        <h1>Math Facts</h1>
+        <p>How many can you answer in <b>5 minutes</b>?</p>
+        <ul class="rules">
+          <li>Type the answer and press <b>OK</b> (or Enter).</li>
+          <li>Right: <b class="okc">+10</b>. Wrong: <b class="badc">−3</b>. Yes/No questions: <b class="okc">+5</b> / <b class="badc">−5</b>. A–D: <b class="okc">+10</b> / <b class="badc">−4</b>.</li>
+          <li>Stuck? <b>Skip</b> costs nothing – but time keeps running.</li>
+          <li>At the end, take a screenshot of your result.</li>
+        </ul>
+        <div class="chips">${chips}</div>
+        <label class="name">Your name or nickname (only shown on your result, not saved anywhere)
+          <input id="nm" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(playerName)}">
+        </label>
+        <button class="btn" id="go">Start ▶</button>
+      </article>`;
+    $('go').onclick = () => { playerName = $('nm').value.trim(); newGame(); };
+    $('nm').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+  }
+
+  function render() {
+    showClock();
+    const q = G.q;
+    const fb = G.fb ? `<div class="fb ${G.fb.cls}"><span>${G.fb.html}</span><span class="pts">${G.fb.pts}</span></div>` : `<div class="fb"><span class="muted">Go! The clock is running.</span></div>`;
+    let body = '';
+    if (q.kind === 'typed') {
+      const keys = ['7', '8', '9', 'back', '4', '5', '6', '/', '1', '2', '3', '%', '−', '0', '.', 'ok'];
+      body = `<div class="ansrow"><div class="ans" id="ans">${esc(G.input)}</div>${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
+        <p class="muted" id="formHint" style="text-align:center;min-height:1.4em"></p>
+        <div class="keys">${keys.map(k => `<button class="key${k === 'ok' ? ' ok' : k === 'back' ? ' fn' : ''}" data-k="${k}">${k === 'ok' ? 'OK' : k === 'back' ? '⌫' : k}</button>`).join('')}</div>`;
+    } else if (q.kind === 'choice') {
+      body = `<div class="opts">${q.options.map((o, i) => `<button class="opt" data-o="${i}"><small>${'ABCD'[i]}</small>${o}</button>`).join('')}</div>`;
+    } else {
+      body = `<div class="opts"><button class="opt yn" data-y="1">Yes <small>Y</small></button><button class="opt yn" data-y="0">No <small>N</small></button></div>`;
+    }
+    main.innerHTML = `${fb}
+      <article class="card">
+        <div class="cat"><span>${CATS[q.cat].name}</span><span>#${G.ok + G.bad + G.skip + 1}</span></div>
+        <div class="q${q.small ? ' small' : ''}">${q.q}</div>
+        ${q.fig || ''}
+        ${body}
+        <div class="under"><span class="muted">✓ ${G.ok} · ✗ ${G.bad}</span><button class="skip" id="skip">Skip →</button></div>
+      </article>`;
+    main.querySelectorAll('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
+    main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => answer(+b.dataset.o === q.ans));
+    main.querySelectorAll('[data-y]').forEach(b => b.onclick = () => answer((b.dataset.y === '1') === q.ans));
+    $('skip').onclick = () => answer(null);
+  }
+
+  function finish() {
+    G.over = true;
+    showClock();
+    $('clock').textContent = '0:00';
+    const total = G.ok + G.bad;
+    const acc = total ? Math.round(100 * G.ok / total) : 0;
+    const rows = active.filter(c => G.per[c]).map(c => `<tr><td>${CATS[c].name}</td><td class="okc">✓ ${G.per[c].ok}</td><td class="badc">✗ ${G.per[c].bad}</td></tr>`).join('');
+    const when = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const mist = G.mistakes.length ? `<article class="card"><h2>Learn these</h2><ul class="mist">${G.mistakes.map(m => `<li class="m">${m}</li>`).join('')}</ul></article>` : '';
+    main.innerHTML = `
+      <article class="card result" id="result">
+        <p class="muted">Time's up! 📸 Take a screenshot.</p>
+        ${playerName ? `<div class="who">${esc(playerName)}</div>` : ''}
+        <div class="big">${num(G.score)}</div>
+        <p class="muted">points</p>
+        <div class="nums">
+          <div><b class="okc">${G.ok}</b><span>right</span></div>
+          <div><b class="badc">${G.bad}</b><span>wrong</span></div>
+          <div><b>${acc}%</b><span>accuracy</span></div>
+          <div><b>${G.bestStreak}</b><span>best streak</span></div>
+        </div>
+        ${rows ? `<table class="bycat">${rows}</table>` : ''}
+        <p class="stamp">Math Facts · 5 minutes · ${when}${G.skip ? ` · skipped ${G.skip}` : ''}</p>
+      </article>
+      ${mist}
+      <button class="btn" id="again">Play again</button>`;
+    $('again').onclick = () => { G = null; renderStart(); };
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener('keydown', e => {
+    if (!G || G.over || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const q = G.q, k = e.key;
+    if (q.kind === 'typed') {
+      if (/^[0-9]$/.test(k)) press(k);
+      else if (k === '-' || k === '−') press('−');
+      else if (k === '.' || k === ',') press('.');
+      else if (k === '/' || k === '%') press(k);
+      else if (k === 'Backspace') press('back');
+      else if (k === 'Enter') press('ok');
+      else return;
+    } else if (q.kind === 'choice') {
+      const i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k.toLowerCase());
+      if (i < 0 || i >= q.options.length || k.length !== 1) return;
+      answer(i === q.ans);
+    } else {
+      if (k.toLowerCase() === 'y') answer(q.ans === true);
+      else if (k.toLowerCase() === 'n') answer(q.ans === false);
+      else return;
+    }
+    e.preventDefault();
+  });
+
+  // test hook (used by automated checks)
+  window.__mf = { CATS, check, get G() { return G; }, setActive: a => { active = a; } };
+
+  renderStart();
+})();
+</script>
+</body>
+</html>
