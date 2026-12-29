@@ -189,6 +189,41 @@ window.addEventListener('error', function (e) {
   }
   const centre = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
 
+  /* ---------- options from the address: ?topics=times,powers  ?extras=times-12,div-11 ---------- */
+  // extras are off by default; later the games panel will be able to switch them on
+  const EXTRAS = {
+    'times-12': 'Times tables up to 12 × 12',
+    'pow2-10': 'Powers of 2 up to 2¹⁰',
+    'triples-big': 'Bigger Pythagorean triples (12-16-20, 7-24-25, 15-20-25, 30-40-50)',
+    'div-11': 'Divisibility by 11',
+    'area-units': 'Area units (m² ↔ cm², cm² ↔ mm²)',
+  };
+  const params = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(); } })();
+  const listParam = k => (params.get(k) || '').split(',').map(s => s.trim()).filter(Boolean);
+  const extras = new Set(listParam('extras').filter(k => EXTRAS[k]));
+  const has = k => extras.has(k);
+
+  /* ---------- rotation inside a category: the same shape / fraction / rule comes up less often ---------- */
+  // weight = base weight / (1 + times used)²; the option used last time is skipped
+  let SUB = {}, PENDING = [];
+  function rot(group, opts, weights) {
+    const mem = SUB[group] || { n: {}, last: null };
+    const w = {};
+    opts.forEach((o, i) => {
+      const k = String(o), n = mem.n[k] || 0;
+      w[k] = (k === mem.last && opts.length > 1) ? 0 : (weights ? weights[i] : 1) / ((1 + n) * (1 + n));
+    });
+    const k = wpick(w);
+    PENDING.push([group, k]);
+    return opts.find(o => String(o) === k);
+  }
+  // remember the choices of the question that was actually asked
+  function commitRot() {
+    for (const [g, k] of PENDING) { const m = SUB[g] || (SUB[g] = { n: {}, last: null }); m.n[k] = (m.n[k] || 0) + 1; m.last = k; }
+    PENDING = [];
+  }
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
   /* ---------- question categories ---------- */
   // each generator returns { key, kind: 'typed'|'choice'|'yesno', q (html), small?, fig?, unit?, ans, want?, options?, reveal (html) }
   const CATS = {
@@ -204,21 +239,23 @@ window.addEventListener('error', function (e) {
   };
 
   function genTimes() {
-    let a = rint(2, 12), b = rint(2, 12);
+    const max = has('times-12') ? 12 : 10;
+    let a = rot('times', range(2, max)), b = rint(2, max);
+    if (coin()) [a, b] = [b, a];
     if (coin(0.35)) { const m = rint(0, 2); if (m !== 1) a = -a; if (m !== 0) b = -b; }
     if (coin(0.7)) return { key: `t${a}x${b}`, kind: 'typed', q: `${num(a)} × ${par(b)}`, ans: a * b, reveal: `${num(a)} × ${par(b)} = <b>${num(a * b)}</b>` };
     return { key: `t${a * b}/${a}`, kind: 'typed', q: `${num(a * b)} ÷ ${par(a)}`, ans: b, reveal: `${num(a * b)} ÷ ${par(a)} = <b>${num(b)}</b>` };
   }
 
   function genPowers() {
-    const t = wpick({ sq: 45, cube: 15, four: 7, two: 22, neg: 11 });
-    let b, e, shown;
+    const t = rot('powers', ['sq', 'cube', 'four', 'two', 'neg'], [45, 15, 7, 22, 11]);
+    let b, e;
     if (t === 'sq') { b = rint(2, 20); e = 2; }
-    else if (t === 'cube') { b = pick([2, 3, 4, 5, 10]); e = 3; }
-    else if (t === 'four') { b = pick([2, 3]); e = 4; }
-    else if (t === 'two') { b = 2; e = rint(4, 10); }
+    else if (t === 'cube') { b = rot('powers.cube', [2, 3, 4, 5, 10]); e = 3; }
+    else if (t === 'four') { b = rot('powers.four', [2, 3]); e = 4; }
+    else if (t === 'two') { b = 2; e = rot('powers.two', range(4, has('pow2-10') ? 10 : 7)); }
     else { b = -pick([2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3]); e = b === -1 ? pick([5, 6, 7]) : (b >= -3 && coin(0.5) ? 3 : 2); }
-    shown = b < 0 ? sup(`(${num(b)})`, e) : sup(b, e);
+    const shown = b < 0 ? sup(`(${num(b)})`, e) : sup(b, e);
     const v = b ** e;
     return { key: `p${b}^${e}`, kind: 'typed', q: shown, ans: v, reveal: `${shown} = <b>${num(v)}</b>` };
   }
@@ -229,12 +266,13 @@ window.addEventListener('error', function (e) {
   }
 
   // the fractions worth knowing by heart
-  const FDP = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [1, 10], [3, 10], [1, 20], [1, 100]];
+  const FDP = ['1/2', '1/4', '3/4', '1/5', '2/5', '3/5', '4/5', '1/8', '1/10', '3/10', '1/20', '1/100'];
   function genFdp() {
-    const [a, b] = pick(FDP);
+    const fr = rot('fdp', FDP);
+    const [a, b] = fr.split('/').map(Number);
     const d = clean(a / b), p = clean(100 * a / b);
-    const fr = `${a}/${b}`, pc = `${num(p)}%`, dc = num(d);
-    const form = pick(['f-d', 'f-p', 'd-f', 'p-f', 'd-p', 'p-d']);
+    const pc = `${num(p)}%`, dc = num(d);
+    const form = rot('fdp.form', ['f-d', 'f-p', 'd-f', 'p-f', 'd-p', 'p-d']);
     const base = { key: `f${fr}:${form}`, kind: 'typed', small: true };
     if (form === 'f-d') return { ...base, q: `${fr} = ? <span class="muted">(decimal)</span>`, ans: d, want: 'dec', reveal: `${fr} = <b>${dc}</b>` };
     if (form === 'f-p') return { ...base, q: `${fr} = ? %`, ans: p, want: 'pct', reveal: `${fr} = <b>${pc}</b>` };
@@ -245,7 +283,9 @@ window.addEventListener('error', function (e) {
   }
 
   function genDiv() {
-    const d = +wpick({ 2: 1, 3: 3, 4: 3, 5: 1, 6: 3, 8: 2, 9: 3, 10: 1, 11: 1 });
+    const divs = [2, 3, 4, 5, 6, 8, 9, 10], wts = [1, 3, 3, 1, 3, 2, 3, 1];
+    if (has('div-11')) { divs.push(11); wts.push(1); }
+    const d = rot('div', divs, wts);
     const yes = coin(0.5);
     const lo = coin(0.2) ? 10 : 100, hi = lo === 10 ? 99 : 999;
     // a "no" should look tempting: e.g. even but not a multiple of 4
@@ -257,11 +297,12 @@ window.addEventListener('error', function (e) {
     return { key: `d${n}/${d}`, kind: 'yesno', small: true, q: `Is <b>${n}</b> divisible by <b>${d}</b>?`, ans: isYes, reveal: `${n} ${isYes ? 'is' : 'is not'} divisible by ${d}${isYes ? ` (${n} = ${d} × ${n / d})` : ''}: <b>${isYes ? 'Yes' : 'No'}</b>` };
   }
 
-  const TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [12, 16, 20], [7, 24, 25], [15, 20, 25], [30, 40, 50]];
+  const TRIPLES = ['3-4-5', '6-8-10', '5-12-13', '8-15-17', '9-12-15'];
+  const TRIPLES_BIG = ['12-16-20', '7-24-25', '15-20-25', '30-40-50'];
   function genPyth() {
-    let [a, b, c] = pick(TRIPLES);
+    let [a, b, c] = rot('pyth', has('triples-big') ? TRIPLES.concat(TRIPLES_BIG) : TRIPLES).split('-').map(Number);
     if (coin()) [a, b] = [b, a];
-    const unk = pick(['a', 'b', 'c', 'c']);
+    const unk = rot('pyth.unk', ['leg', 'hyp']) === 'hyp' ? 'c' : pick(['a', 'b']);
     const fx = coin() ? 1 : -1, fy = coin() ? 1 : -1;
     // right angle at C=(0,0), legs along axes; mirrored at random
     const P = fit([[0, 0], [fx * a, 0], [0, fy * b]], 340, 220, 34);
@@ -273,39 +314,41 @@ window.addEventListener('error', function (e) {
     return { key: `y${a},${b},${unk}`, kind: 'typed', small: true, q: 'Find the missing side.', fig, ans, reveal: `${a}, ${b}, ${c} is a Pythagorean triple: ? = <b>${ans}</b>` };
   }
 
+  // areas: every number on the picture is at most 10 – the point is the formula, not the arithmetic
+  const SLANT = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10]]; // [offset, height, slanted side]
   function genArea() {
-    const t = wpick({ rect: 2, tri: 3, para: 3, trap: 3, kite: 2, sqd: 1 });
+    const t = rot('area', ['rect', 'tri', 'para', 'trap', 'kite', 'sqd'], [2, 3, 3, 3, 2, 1]);
     const W = 340, H = 210;
     if (t === 'rect') {
-      const w = rint(3, 15), h = rint(2, 12);
+      let w, h; do { w = rint(2, 10); h = rint(2, 10); } while (w === h);
       const P = fit([[0, 0], [w, 0], [w, h], [0, h]], W, H, [56, 30]), m = centre(P);
       return { key: `aR${w}x${h}`, kind: 'typed', small: true, q: 'Area of the rectangle?', unit: 'cm²', fig: svg(W, H, poly(P) + sideLabel(P[0], P[1], w + ' cm', m) + sideLabel(P[1], P[2], h + ' cm', m)), ans: w * h, reveal: `${w} × ${h} = <b>${w * h} cm²</b>` };
     }
     if (t === 'tri') {
       // slanted side from a triple, so every label on the picture is true
-      const [o, h, s] = pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [9, 12, 15]]);
-      let b; do { b = rint(o + 2, o + 12); } while ((b * h) % 2);
+      const [o, h, s] = pick(SLANT);
+      let b; do { b = rint(o + 1, 10); } while ((b * h) % 2);
       const P = fit([[0, 0], [b, 0], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 3));
       const fig = svg(W, H, poly(P.slice(0, 3)) + line(P[2], P[3]) + rightMark(P[3], P[1], P[2], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[0], P[2], s + ' cm', m) + (P[3][0] - P[0][0] > P[1][0] - P[3][0] ? txt(P[3][0] - 8, (P[2][1] + P[3][1]) / 2 + 12, h + ' cm', 'dl', 'end') : txt(P[3][0] + 8, (P[2][1] + P[3][1]) / 2 + 12, h + ' cm', 'dl', 'start')));
       return { key: `aT${b},${h}`, kind: 'typed', small: true, q: 'Area of the triangle?', unit: 'cm²', fig, ans: b * h / 2, reveal: `½ × ${b} × ${h} = <b>${b * h / 2} cm²</b>` };
     }
     if (t === 'para') {
-      const [o, h, s] = pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10]]);
-      const b = rint(Math.max(4, o), 14);
+      const [o, h, s] = pick(SLANT);
+      const b = rint(Math.max(3, o), 10);
       const P = fit([[0, 0], [b, 0], [b + o, h], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 4));
       const fig = svg(W, H, poly(P.slice(0, 4)) + line(P[3], P[4]) + rightMark(P[4], P[1], P[3], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[1], P[2], s + ' cm', m) + txt(P[4][0] + 8, (P[3][1] + P[4][1]) / 2, h + ' cm', 'dl', 'start'));
       return { key: `aP${b},${h}`, kind: 'typed', small: true, q: 'Area of the parallelogram?', unit: 'cm²', fig, ans: b * h, reveal: `${b} × ${h} = <b>${b * h} cm²</b>` };
     }
     if (t === 'trap') {
-      let a, b, h; do { a = rint(3, 10); b = a + 2 * rint(1, 4); h = rint(2, 9); } while (((a + b) * h) % 2);
+      let a, b, h; do { a = rint(2, 8); b = a + 2 * rint(1, 4); h = rint(2, 10); } while (b > 10 || ((a + b) * h) % 2);
       const o = (b - a) / 2;
       const P = fit([[0, 0], [b, 0], [o + a, h], [o, h], [o, 0]], W, H, 34), m = centre(P.slice(0, 4));
       const fig = svg(W, H, poly(P.slice(0, 4)) + line(P[3], P[4]) + rightMark(P[4], P[1], P[3], 9) + sideLabel(P[0], P[1], b + ' cm', m) + sideLabel(P[3], P[2], a + ' cm', m) + txt(P[4][0] + 8, (P[3][1] + P[4][1]) / 2, h + ' cm', 'dl', 'start'));
       return { key: `aZ${a},${b},${h}`, kind: 'typed', small: true, q: 'Area of the trapezium?', unit: 'cm²', fig, ans: (a + b) * h / 2, reveal: `(${a} + ${b}) × ${h} ÷ 2 = <b>${(a + b) * h / 2} cm²</b>` };
     }
     if (t === 'kite') {
-      let p, q; do { p = rint(4, 14); q = rint(4, 14); } while ((p * q) % 2 || p === q);
-      const rh = coin();
+      let p, q; do { p = rint(3, 10); q = rint(3, 10); } while ((p * q) % 2 || p === q);
+      const rh = rot('area.kite', ['rhombus', 'kite']) === 'rhombus';
       // drawn not to scale when very narrow, so the labels fit
       const dp = Math.max(p, q), dq = Math.max(q, p * 0.6);
       const top = rh ? dq / 2 : dq * 0.3;
@@ -314,7 +357,7 @@ window.addEventListener('error', function (e) {
       const fig = svg(W, H, poly(P) + line(P[0], P[2]) + line(P[1], P[3]) + txt(P[0][0] + 7, P[1][1] - 14, q + ' cm', 'dl', 'start') + txt(P[0][0] - 7, P[1][1] + 14, p + ' cm', 'dl', 'end'));
       return { key: `aK${p},${q}`, kind: 'typed', small: true, q: `Area of the ${shape}? <span class="muted">(the diagonals are drawn)</span>`, unit: 'cm²', fig, ans: p * q / 2, reveal: `${p} × ${q} ÷ 2 = <b>${p * q / 2} cm²</b>` };
     }
-    const d = 2 * rint(2, 7);
+    const d = pick([2, 4, 6, 8, 10]);
     const P = fit([[0, 0], [1, 0], [1, 1], [0, 1]], W, H, 30);
     const fig = svg(W, H, poly(P) + line(P[0], P[2]) + txt((P[0][0] + P[2][0]) / 2 + 14, (P[0][1] + P[2][1]) / 2 + 4, d + ' cm', 'dl', 'start'));
     return { key: `aD${d}`, kind: 'typed', small: true, q: 'Area of the square? <span class="muted">(diagonal given)</span>', unit: 'cm²', fig, ans: d * d / 2, reveal: `${d} × ${d} ÷ 2 = <b>${d * d / 2} cm²</b>` };
@@ -327,10 +370,10 @@ window.addEventListener('error', function (e) {
     return { key, kind: 'choice', small: true, q: qHtml, fig, options: opts, ans: opts.indexOf(right), reveal };
   }
   function genFormulas() {
-    const t = pick(['diag', 'side', 'eqh', 'eqa']);
+    const t = rot('formulas', ['diag', 'side', 'eqh', 'eqa']);
     const W = 300, H = 200;
     if (t === 'diag' || t === 'side') {
-      const a = rint(2, 12);
+      const a = rint(2, 10);
       const P = fit([[0, 0], [1, 0], [1, 1], [0, 1]], W, H, 30), m = centre(P);
       if (t === 'diag') {
         const fig = svg(W, H, poly(P) + line(P[0], P[2]) + sideLabel(P[0], P[1], String(a), m) + txt(m[0] + 14, m[1] + 6, 'd = ?', 'unk', 'start'));
@@ -339,7 +382,7 @@ window.addEventListener('error', function (e) {
       const fig = svg(W, H, poly(P) + line(P[0], P[2]) + sideLabel(P[0], P[1], 'a = ?', m, 'unk') + txt(m[0] + 14, m[1] + 6, surd(a, 2), 'dl', 'start'));
       return choice(`fS${a}`, 'Side of the square?', fig, String(a), [String(2 * a), surd(a, 3), String(a * a), surd(a, 2) + '/2', String(a + 2)], `d = a√2, so a = <b>${a}</b>`);
     }
-    const a = 2 * rint(1, 6), h = a / 2;
+    const a = 2 * rint(1, 5), h = a / 2;
     const P = fit([[0, 0], [2, 0], [1, Math.sqrt(3)]], W, H, 26), m = centre(P);
     const foot = [(P[0][0] + P[1][0]) / 2, P[0][1]];
     if (t === 'eqh') {
@@ -352,9 +395,11 @@ window.addEventListener('error', function (e) {
   }
 
   // [big unit, small unit, factor]
-  const CONV = [['km', 'm', 1000], ['m', 'cm', 100], ['cm', 'mm', 10], ['m', 'mm', 1000], ['kg', 'g', 1000], ['t', 'kg', 1000], ['l', 'ml', 1000], ['h', 'min', 60], ['min', 's', 60], ['m²', 'cm²', 10000], ['cm²', 'mm²', 100]];
+  const CONV = [['km', 'm', 1000], ['m', 'cm', 100], ['cm', 'mm', 10], ['m', 'mm', 1000], ['kg', 'g', 1000], ['t', 'kg', 1000], ['l', 'ml', 1000], ['h', 'min', 60], ['min', 's', 60]];
+  const CONV_AREA = [['m²', 'cm²', 10000], ['cm²', 'mm²', 100]];
   function genUnits() {
-    const [big, small, f] = pick(CONV);
+    const list = has('area-units') ? CONV.concat(CONV_AREA) : CONV;
+    const [big, small, f] = list[rot('units', range(0, list.length - 1))];
     // a "nice" value in the big unit
     const nice = f === 60 ? pick([1, 2, 3, 0.5, 1.5, 2.5, 0.25, 0.75, 4, 5]) : f >= 1000 ? pick([1, 2, 3, 5, 7, 12, 0.5, 2.5, 1.2, 0.3, 0.05, 1.75, 4.2]) : pick([1, 2, 3, 4, 6, 8, 12, 15, 0.5, 2.5, 0.3, 7.5, 1.2]);
     const bigV = clean(nice), smallV = clean(nice * f);
@@ -362,12 +407,9 @@ window.addEventListener('error', function (e) {
     return { key: `u${smallV}${small}>${big}`, kind: 'typed', q: `${num(smallV)} ${small} = ?`, small: true, unit: big, ans: bigV, reveal: `${num(smallV)} ${small} = <b>${num(bigV)} ${big}</b>` };
   }
 
-  /* ---------- which categories: ?topics=times,powers (all when missing) ---------- */
+  /* ---------- which categories (all when ?topics= is missing) ---------- */
   let active = Object.keys(CATS);
-  try {
-    const want = (new URLSearchParams(location.search).get('topics') || '').split(',').map(s => s.trim()).filter(s => CATS[s]);
-    if (want.length) active = want;
-  } catch (e) {}
+  { const want = listParam('topics').filter(s => CATS[s]); if (want.length) active = want; }
 
   /* ---------- rotation: categories seen less often come up more ---------- */
   function nextQuestion() {
@@ -378,7 +420,8 @@ window.addEventListener('error', function (e) {
     }
     const cat = wpick(w);
     let q, tries = 0;
-    do { q = CATS[cat].gen(); tries++; } while (G.seen.has(q.key) && tries < 30);
+    do { PENDING = []; q = CATS[cat].gen(); tries++; } while (G.seen.has(q.key) && tries < 30);
+    commitRot();
     G.seen.add(q.key);
     G.count[cat] = (G.count[cat] || 0) + 1;
     G.lastCat = cat;
@@ -421,6 +464,7 @@ window.addEventListener('error', function (e) {
 
   function newGame() {
     G = { score: 0, ok: 0, bad: 0, skip: 0, streak: 0, bestStreak: 0, count: {}, seen: new Set(), lastCat: null, per: {}, mistakes: [], q: null, input: '', t0: performance.now(), over: false, fb: null };
+    SUB = {}; PENDING = [];
     G.q = nextQuestion();
     render();
     tick();
@@ -596,7 +640,7 @@ window.addEventListener('error', function (e) {
   });
 
   // test hook (used by automated checks)
-  window.__mf = { CATS, check, get G() { return G; }, setActive: a => { active = a; } };
+  window.__mf = { CATS, check, extras, get SUB() { return SUB; }, get G() { return G; }, setActive: a => { active = a; } };
 
   renderStart();
 })();

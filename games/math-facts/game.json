@@ -34,8 +34,40 @@
     {
       "key": "topics",
       "type": "multi",
-      "options": ["times", "powers", "roots", "fdp", "divisibility", "pythagoras", "area", "formulas", "units"],
-      "default": ["times", "powers", "roots", "fdp", "divisibility", "pythagoras", "area", "formulas", "units"]
+      "options": [
+        "times",
+        "powers",
+        "roots",
+        "fdp",
+        "divisibility",
+        "pythagoras",
+        "area",
+        "formulas",
+        "units"
+      ],
+      "default": [
+        "times",
+        "powers",
+        "roots",
+        "fdp",
+        "divisibility",
+        "pythagoras",
+        "area",
+        "formulas",
+        "units"
+      ]
+    },
+    {
+      "key": "extras",
+      "type": "multi",
+      "options": [
+        "times-12",
+        "pow2-10",
+        "triples-big",
+        "div-11",
+        "area-units"
+      ],
+      "default": []
     }
   ]
 }
