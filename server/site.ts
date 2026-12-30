@@ -567,7 +567,7 @@ ${groups
     app.use('*', async (c, next) => {
       const host = bareHost(c.req.header('x-forwarded-host') ?? c.req.header('host'));
       const p = new URL(c.req.url).pathname;
-      if (host === siteHost && !p.startsWith('/site') && !p.startsWith('/api') && p !== '/robots.txt') {
+      if (host === siteHost && !p.startsWith('/site') && !p.startsWith('/api') && !p.startsWith('/play/') && p !== '/robots.txt') {
         const u = new URL(c.req.url);
         u.pathname = '/site' + (p === '/' ? '' : p);
         return app.fetch(new Request(u, c.req.raw), c.env);
@@ -579,7 +579,9 @@ ${groups
 
 function itemHtml(i: ItemRow, base: string, newIds: Set<string>) {
   const yt = i.url ? youtubeId(i.url) : null;
-  const href = i.file_id ? `${base}/f/${i.file_id}/${encodeURIComponent(i.file_name ?? 'file')}` : (i.url ?? '#');
+  const href = i.file_id
+    ? `${base}/f/${i.file_id}/${encodeURIComponent(i.file_name ?? 'file')}`
+    : (i.kind === 'game' && ownGamePath(i.url)) || i.url || '#';
   const icon = ICONS[i.kind] ?? ICONS.link;
   const meta =
     i.kind === 'note' ? 'Notes (PDF)'
@@ -593,6 +595,16 @@ ${yt ? `<img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${y
 <span class="txt"><span class="t">${i.featured ? '<span class="star" title="Now">⭐</span>' : ''}${esc(i.title)}${fresh}</span><span class="m">${esc(meta)} · ${fmtDate(i.updated_at)}</span></span>
 </a></li>`;
 }
+
+/** Gra z naszego /play/… – link względny, żeby działał pod każdym adresem (stary sslip.io, nowa domena). */
+const ownGamePath = (u: string | null) => {
+  try {
+    const x = new URL(u ?? '');
+    return x.pathname.startsWith('/play/') ? x.pathname + x.search : null;
+  } catch {
+    return null;
+  }
+};
 
 const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 

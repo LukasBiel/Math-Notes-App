@@ -224,7 +224,7 @@ export function SitePanel() {
               onUrl={addUrl}
               onFiles={addFiles}
               onGame={addGame}
-              usedUrls={items.map((i) => i.url ?? '')}
+              usedUrls={items.map((i) => urlPath(i.url))}
             />
 
             {groups.map((g) =>
@@ -441,7 +441,7 @@ function AddBar(p: {
             <option value="">🎮 Add an online game…</option>
             {online.map((g) => (
               <option key={g.id} value={g.id}>
-                {p.usedUrls.includes(location.origin + g.playUrl) ? '✓ ' : ''}
+                {p.usedUrls.includes(g.playUrl ?? '') ? '✓ ' : ''}
                 {gameTitle(g, lang)}
               </option>
             ))}
@@ -629,4 +629,14 @@ function ItemRow(p: {
       </button>
     </div>
   );
+}
+
+/** Ścieżka linku bez adresu – gra dodana pod starym adresem (sslip.io) też liczy się jako dodana. */
+function urlPath(u: string | null | undefined) {
+  try {
+    const x = new URL(u ?? '');
+    return x.pathname + x.search;
+  } catch {
+    return u ?? '';
+  }
 }
