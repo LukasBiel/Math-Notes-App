@@ -79,7 +79,7 @@ async function currentUser(c: Context): Promise<User | null> {
 // ---------- auth ----------
 
 app.get('/api/config', (c) =>
-  c.json({ googleClientId: GOOGLE_CLIENT_ID || null, devLogin: !!DEV_LOGIN_EMAIL }),
+  c.json({ googleClientId: GOOGLE_CLIENT_ID || null, devLogin: !!DEV_LOGIN_EMAIL, siteHost: (process.env.SITE_HOST ?? "").trim().toLowerCase() || null }),
 );
 
 app.get('/api/me', async (c) => c.json({ user: await currentUser(c) }));

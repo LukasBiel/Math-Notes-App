@@ -213,6 +213,8 @@ async function reloadCurrentNote() {
 export interface ServerConfig {
   googleClientId: string | null;
   devLogin: boolean;
+  /** Osobny adres strony klas (SITE_HOST), np. wookashbiel.pl – wtedy linki dla uczniów są bez /site. */
+  siteHost?: string | null;
 }
 
 let configPromise: Promise<ServerConfig | null> | null = null;

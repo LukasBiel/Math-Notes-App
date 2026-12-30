@@ -1,6 +1,7 @@
 /** Strona klasy (publiczna) – API panelu. Działa tylko po zalogowaniu (treść jest na serwerze). */
 
 import { call } from './api';
+import { getConfig } from './sync';
 
 export type SiteKind = 'note' | 'file' | 'video' | 'game' | 'link';
 
@@ -36,7 +37,12 @@ export interface SiteData {
 }
 
 
-export const siteUrl = (slug?: string | null) => `${location.origin}/site${slug ? '/' + slug : ''}`;
+let siteHost: string | null = null;
+void getConfig().then((c) => (siteHost = c?.siteHost ?? null));
+
+/** Link dla uczniów: na osobnym adresie (SITE_HOST) bez /site, inaczej <adres notatnika>/site/<klasa>. */
+export const siteUrl = (slug?: string | null) =>
+  siteHost ? `https://${siteHost}${slug ? '/' + slug : ''}` : `${location.origin}/site${slug ? '/' + slug : ''}`;
 
 export const loadSite = () => call<SiteData>('/api/site');
 
