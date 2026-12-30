@@ -446,11 +446,12 @@ export function registerSite(
   // ---------- strona publiczna ----------
 
   /** Gdy strona idzie przez osobny adres (SITE_HOST, np. Netlify), linki są bez prefiksu /site. */
-  const baseOf = (c: Context) => {
-    if (!opts.siteHost) return '/site';
-    const hosts = [c.req.header('x-forwarded-host'), c.req.header('host')].map((h) => (h ?? '').split(',')[0].trim().toLowerCase());
-    return hosts.includes(opts.siteHost) ? '' : '/site';
-  };
+  /** Adres bez „www.” i portu – www.domena i domena traktujemy tak samo. */
+  const bareHost = (h: string | undefined) => (h ?? '').split(',')[0].trim().toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '');
+  const siteHost = bareHost(opts.siteHost);
+  const onSiteHost = (c: Context) =>
+    !!siteHost && [c.req.header('x-forwarded-host'), c.req.header('host')].some((h) => bareHost(h) === siteHost);
+  const baseOf = (c: Context) => (onSiteHost(c) ? '' : '/site');
 
   const page = (c: Context, title: string, body: string, status = 200) => {
     c.header('X-Robots-Tag', 'noindex, nofollow');
@@ -562,11 +563,11 @@ ${groups
   });
 
   // osobny adres strony (np. przez Netlify): wszystko poza API idzie na /site
-  if (opts.siteHost) {
+  if (siteHost) {
     app.use('*', async (c, next) => {
-      const host = (c.req.header('x-forwarded-host') ?? c.req.header('host') ?? '').split(',')[0].trim().toLowerCase();
+      const host = bareHost(c.req.header('x-forwarded-host') ?? c.req.header('host'));
       const p = new URL(c.req.url).pathname;
-      if (host === opts.siteHost && !p.startsWith('/site') && !p.startsWith('/api') && p !== '/robots.txt') {
+      if (host === siteHost && !p.startsWith('/site') && !p.startsWith('/api') && p !== '/robots.txt') {
         const u = new URL(c.req.url);
         u.pathname = '/site' + (p === '/' ? '' : p);
         return app.fetch(new Request(u, c.req.raw), c.env);

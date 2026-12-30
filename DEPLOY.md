@@ -39,7 +39,7 @@ Jedna usługa (Dockerfile): serwer Hono serwuje frontend i API `/api/*`, dane w 
 - Dodawanie: w notatniku *Class site* (lewy dolny róg) albo przy eksporcie PDF zaznacz *Publish to class site*.
 
 ### Ładniejszy adres (opcjonalnie)
-**Własna domena (najlepiej):** w DNS dodaj rekord A, np. `matma.twojadomena.pl` → IP serwera Hetznera. W Coolify dopisz tę domenę do aplikacji (po przecinku) i ustaw zmienną `SITE_HOST=matma.twojadomena.pl` – wtedy pod tym adresem od razu otwiera się strona klasy (bez `/site`), a notatnik zostaje pod starym adresem.
+**Własna domena (najlepiej):** w DNS dodaj rekord A, np. `matma.twojadomena.pl` → IP serwera Hetznera. W Coolify dopisz tę domenę do aplikacji (po przecinku) i ustaw zmienną `SITE_HOST=matma.twojadomena.pl` – wtedy pod tym adresem od razu otwiera się strona klasy (bez `/site`), a notatnik zostaje pod starym adresem. Wersja z `www.` działa tak samo (serwer ignoruje `www.`), wystarczy rekord A dla `www` i dopisanie `https://www.…` w Coolify. Jeśli notatnik przechodzi na nowy adres (np. `app.twojadomena.pl`), dopisz go w Google Cloud → Credentials → klient OAuth → *Authorized JavaScript origins*.
 
 **Netlify (za darmo, adres `cos.netlify.app`):** nowy site z jednym plikiem `netlify.toml`:
 ```toml
